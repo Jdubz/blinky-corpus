@@ -23,6 +23,8 @@ name: Labels sync
 #     the batch's own runs: event pull_request, started by the Actions bot, from this repo (never a
 #     fork), on the open labels/auto-* branch at its current commit. Every other held run waits for a
 #     human, so the policy still guards fork PRs.
+#   * The Claude review job skips batch PRs (claude-code-review.yml): its held run is approved like the
+#     others, then does nothing. The batch merges on main's required checks alone.
 #
 # Permissions: contents (push the batch branch), pull-requests (open it, turn on auto-merge), actions
 # (start tests.yml on the branch, approve the batch's own held runs). No secrets.
