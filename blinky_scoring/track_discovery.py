@@ -63,7 +63,8 @@ def discover_tracks(
         human_file = f"{base}.onsets_human.json"
         if human_file in files:
             track["human_edits"] = str(d / human_file)
-        # Drum labels (#294), the primary score: kick_weighted/<base>.kick_weighted.json.
+        # Drum labels (#294), the primary score: the best the track has (drum_label_path:
+        # complete drums_human/, else drums_adtof/, else the legacy kick_weighted/).
         drums = drum_label_path(d, base)
         if drums.is_file():
             track["drum_labels"] = str(drums)
@@ -88,8 +89,9 @@ def load_ground_truth(
     carry a ``source`` field (``'auto' | 'auto_edited' | 'human'``) so scoring
     can later split metrics by provenance.
 
-    ``drum_labels_path`` (a ``kick_weighted`` file) adds cleaned drum labels for the drum
-    metrics; they are cleaned against this track's consensus (``drum_scoring``).
+    ``drum_labels_path`` (``drum_scoring.drum_label_path``'s pick) adds the drum labels for
+    the drum metrics (``drum_scoring.load_drum_labels``: human and ADTOF labels as they are,
+    legacy ``kick_weighted`` ones cleaned against this track's consensus).
     """
     with open(gt_path) as f:
         data = json.load(f)
