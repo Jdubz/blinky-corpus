@@ -22,7 +22,15 @@ concurrency:
 
 jobs:
   claude-review:
-    if: github.event.pull_request.draft == false
+    # Not on label batches (owner, 2026-11-28): labels-sync.yml's own labels/auto-* PRs carry only label
+    # files that main's checks already validate, and a model review of them adds nothing. All three
+    # conditions, so a fork or a human PR can't opt out by naming its branch labels/auto-*. The run is
+    # still held and approved by sync.py (a held run blocks the merge); this job then skips.
+    if: >-
+      github.event.pull_request.draft == false &&
+      !(startsWith(github.head_ref, 'labels/auto-') &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login == 'github-actions[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
