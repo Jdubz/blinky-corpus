@@ -32,7 +32,7 @@ class GroundTruthOnset:
 
 @dataclass(frozen=True)
 class DrumLabels:
-    """Cleaned kick/snare/hat times in seconds (drum_scoring.load_drum_labels, #294)."""
+    """Kick/snare/hat times in seconds (drum_scoring.load_drum_labels, #294)."""
 
     kicks: list[float]
     snares: list[float]
@@ -55,7 +55,7 @@ class GroundTruth:
     duration_ms: float
     hits: list[GroundTruthHit]
     onsets: list[GroundTruthOnset] | None = None
-    # Drum labels when the track has them (kick_weighted/<track>.kick_weighted.json): the
+    # Drum labels when the track has them (drum_scoring.drum_label_path): the
     # primary score. None = no drum scoring for this track, reported as absent, not as zero.
     drums: DrumLabels | None = None
 
