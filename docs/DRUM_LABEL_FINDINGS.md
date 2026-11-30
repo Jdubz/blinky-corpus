@@ -86,7 +86,7 @@ The bar tiers improve less, because the trap track's false snares are spread ove
 ## Correcting the labels themselves (researched 2026-11-30, not built)
 
 What fits our setup, ranked:
-1. **Keep ADTOF, but keep its frame activations, and re-decide snares from them.**
+1. **Keep ADTOF, but keep its frame activations, and re-decide snares from them** (activations kept since 2026-11-30, `edm/drums_adtof_act/`; first experiment below).
    - Today `drums_adtof/` comes from blinky_time's `ml-training/scripts/adtof_labels.py`, which computes the activations and throws them away. The Spark's `transcribe` job can return them (`"activations": true`).
    - Then a per-slot threshold, lower in the track's common slots and higher in rare ones, recovers misses as well as dropping false snares.
    - Merge a no-attack peak within ¾ of a 16th before a stronger one, ADTOF's double peak: its peak picking combines only within 20 ms.
@@ -101,6 +101,28 @@ What fits our setup, ranked:
 2. Check that stock peak picking reproduces `drums_adtof/`.
 3. Score four variants without tuning on the reviewed labels: stock, the hard rule, the per-slot threshold with the gate, and that plus the ghost merge.
 4. Adopt only if snare F beats the hard rule on every complete track, kicks are unchanged, dnb's added snares are recovered, and no unreviewed track changes by more than 30%.
+
+**The first experiment, run 2026-11-30** (`scripts/adtof_post.py`; activations in `edm/drums_adtof_act/`):
+- **Parity holds.** ADTOF re-run on the Spark with activations kept, re-picked with a copy of its own picker, reproduces `drums_adtof/` on all 18 tracks within 10 ms (one kick of 323 differs). `tests/test_adtof_act.py` holds it there.
+- **Results** (snare F, every parameter fixed before scoring):
+
+| | edm-trap-electro | reggaeton-fuego-lento | dnb-energetic-breakbeat: the owner's 28 added snares found |
+|---|---|---|---|
+| V0 stock | 0.848 | 0.872 | 0/28 |
+| V1 hard rule (35%) | 0.971 | **0.978** | 0/28 |
+| V2 per-slot threshold | **0.974** | 0.924 | **13/28** |
+| V3 V2 + ghost merge | 0.974 | 0.924 | 13/28 |
+
+- **Not adopted:** V2 and V3 fail the rule set beforehand (beat V1 on every complete track). Kicks are untouched (trap 0.987, reggaeton 0.945). No unreviewed track changes by more than 30% (afrobeat 29%, the most).
+- **What V2 shows:**
+  - The per-slot threshold recovers real misses: 13 of the 28 snares ADTOF missed on dnb, which no deleting rule can find.
+  - On reggaeton it keeps most of the ghost snares. Their slot (31% of bars) is common enough that the odds-scaled threshold, capped at 0.6, still lets their strong double peaks through. The hard rule drops them.
+- **Why V3 changed nothing:** the ghost-merge window is ¾ of a *grid* 16th. reggaeton's grid runs at double time (184 BPM; the music is ~92), so the window is 61 ms, while its ghosts sit 170–190 ms before the real snare. The window must come from the music's 16th, or from the attack evidence alone, not the grid.
+- **Next, to validate on the next completed review (no tuning on these two):**
+  - V4: V1's removals plus V2's additions only in the track's common slots (share ≥ 50%), so recall gains without letting rare-slot ghosts back;
+  - a ghost merge whose window doesn't depend on the grid's octave.
+
+  Adopt V4 only if it beats V1 on every complete track, the newly completed one included.
 
 **At corpus scale without review:** only the ghost merge and the gated per-slot threshold are safe to apply automatically, and each changed hit records why. Everything else flags.
 
