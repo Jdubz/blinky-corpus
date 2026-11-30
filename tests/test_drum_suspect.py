@@ -110,3 +110,49 @@ def test_too_few_confident_attacks_writes_no_threshold_not_infinity():
     assert not any(b["expected"] or b["missing_kick"] or b["missing_snare"] for b in bars)
     ds.tier_bars(bars, DUR)
     json.dumps({"grid": grid, "bars": bars}, allow_nan=False)
+
+
+def test_a_snare_that_breaks_the_pattern_is_flagged_as_a_hit():
+    """Snares on 2 and 4 in every bar, plus one on the 'e' of 2 (slot 5) in three bars: those three break
+    the track's pattern (3/32 of bars < 35%), so each is an unexpected snare at full weight, listed
+    with its time, and the gate passes (top slot in every bar; 3 of 67 snares flagged)."""
+    mix, stem, feats = _track()
+    extra_bars = (5, 17, 26)
+    extra = [0.5 + (4 * b + 1.25) * BEAT for b in extra_bars]
+    mix = dict(mix, snare=sorted(mix["snare"] + extra))
+    grid, bars = ds.analyse(mix, stem, feats, DUR, float(feats["tempo_librosa"][0]))
+    pat = grid["pattern"]
+    assert pat["gate"] == "passed" and pat["off_pattern_share"] == 0.35
+    assert max(pat["snare_slot_share"]) == 1.0
+    flagged = [e for b in bars for e in b["unexpected"]]
+    assert [e["type"] for e in flagged] == ["snare"] * 3
+    assert all(abs(e["time"] - t) < 1e-3 for e, t in zip(flagged, extra))
+    assert all(e["share"] == pytest.approx(3 / 32, abs=0.01) for e in flagged)
+    hit_bars = [b for b in bars if b["unexpected"]]
+    assert all(b["unexpected_snare"] == 1 for b in hit_bars)
+    # full weight: the pattern break (1.0) plus the mix/stem disagreement it also causes (1)
+    assert all(b["score"] == pytest.approx(2.0) for b in hit_bars)
+    assert not any(b["unexpected_snare"] for b in bars if b not in hit_bars)
+
+
+def test_a_track_without_one_snare_pattern_keeps_the_old_rule():
+    """Snares wandering over four slots (each in a quarter of the bars): no slot reaches 60% of the bars,
+    so the gate fails, says why, and nothing is flagged as a pattern break."""
+    mix, stem, feats = _track()
+    wander = [0.5 + (4 * b + (b % 4) * 0.5 + 0.5) * BEAT for b in range(BARS)]
+    mix = dict(mix, snare=wander)
+    stem = dict(stem, snare=wander)
+    grid, bars = ds.analyse(mix, stem, feats, DUR, float(feats["tempo_librosa"][0]))
+    # each slot is in a quarter of the bars with a label (plus the partial bar before the first downbeat)
+    assert grid["pattern"]["gate"].startswith("failed: the top snare slot is in 0.2")
+    # the old rule (P <= 0.1 among confident bars) finds nothing here, and nothing scores as a break
+    assert not any(e["type"] == "snare" for b in bars for e in b["unexpected"])
+
+
+def test_the_gate_refuses_a_rule_that_would_flag_too_many():
+    occ = np.zeros((10, ds.SLOTS), bool)
+    occ[:, 4] = True        # a dominant slot in every bar
+    for i, sl in enumerate((1, 2, 3, 5, 6)):  # plus a scatter, each slot in 2 of 10 bars (< 35%)
+        occ[2 * i:2 * i + 2, sl] = True
+    share, gate = ds.pattern_gate(occ, occ.any(1))
+    assert share[4] == 1.0 and gate == "failed: it would flag 10/20 snares (> 30%)"
