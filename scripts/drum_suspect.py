@@ -29,21 +29,35 @@ against the bars around it:
    - missing_c: slots with P_c >= 0.5, no mix label, and an attack at least as strong as the
      10th percentile of labelled attacks in confident bars (`grid.attack_threshold`; null, and
      no missing_c anywhere, when there are fewer than 20 of them, with a warning);
-   - unexpected_c: slots with P_c <= 0.1 that carry a mix label;
+   - unexpected_c: slots with P_c <= 0.1 that carry a mix label. For snares on a track that passes
+     the pattern gate, the pattern break instead: a mix snare in a 16th slot that the mix labels' own
+     snares use in under 35% of the bars with any mix label (OFF_PATTERN_SHARE), track-wide. It is
+     label-free and on the two reviewed tracks it found 58/61 and 18/20 of the snares the owner
+     removed, flagging 2/187 and 1/68 of the ones kept (docs/DRUM_LABEL_FINDINGS.md). The gate: the
+     top snare slot is in at least 60% of those bars (PATTERN_MIN_TOP) and the rule would flag at most
+     30% of the track's snares (PATTERN_MAX_FLAGGED). A pattern break is rare by definition, so a track
+     past either has no single snare pattern (5 of the 18), and keeps the P_c <= 0.1 rule;
    - filter: the drum stem's per-bar log spectral centroid or 85% rolloff, level or slope, more
      than 3 robust SDs from the track's median.
 
-5. Per bar, `expected`: each missing_c slot as a hit the reviewer can offer, {"time", "type", "p"
+5. Per bar, `unexpected`: each unexpected_c hit, {"time", "type", "share"}, the mix label's time and
+   the slot share it was judged by (the track-wide one for a pattern break, else P_c), so the reviewer
+   can mark the hit itself (schema 3). The track's snare slot shares and gate are `grid.pattern`.
+
+6. Per bar, `expected`: each missing_c slot as a hit the reviewer can offer, {"time", "type", "p"
    (P_c), "attack" (the slot's attack strength), "at"}. The time is the strongest 150 Hz-5 kHz
    onset-strength peak of the mix or the drum stem within +-min(20 ms, 0.4 slot) of the slot, when
    that peak is a local maximum at least as strong as the attack threshold ("at": "attack"),
    otherwise the grid time ("at": "grid"). That band is the transient both drums share and the one
    the reviewer snaps to. Hints only: never ground truth, never published as labels (schema 2).
 
-score = disagree + sum(P over missing slots) + 0.05 * unexpected + 0.05 * filter.
-On the one reviewed track, disagreement and the pattern's missing hits each localised the
-owner's corrections about equally well, and they come from independent evidence. The
-unexpected-hit and filter evidence was weak, so those two only break ties (see PROVENANCE.json).
+score = disagree + sum(P over missing slots) + 1.0 * pattern-break snares + 0.05 * other unexpected
++ 0.05 * filter.
+On the first (partial) review, disagreement and the pattern's missing hits each localised the owner's
+corrections about equally well, from independent evidence; the old unexpected-hit and the filter
+evidence were weak, so they only break ties. On the first two complete reviews most corrections were
+false snares that break the track's pattern, so a pattern break weighs as much as a disagreement
+(see PROVENANCE.json).
 
 Bars are ranked by score. `tier` is "high" for the top-scoring bars covering 20% of the track,
 "medium" for the next 20%, and "low" for any other bar with a non-zero score. Ranges merge
@@ -69,7 +83,13 @@ GRID_TOL_S = 0.012
 FILTER_KEYS = ("centroid_drums", "rolloff_drums")
 TIERS = (("high", 0.20), ("medium", 0.40))
 CLASSES = ("kick", "snare")
-SCHEMA = 2
+SCHEMA = 3
+# The pattern break (docstring, step 4).
+OFF_PATTERN_SHARE = 0.35
+PATTERN_MIN_TOP = 0.60
+PATTERN_MAX_FLAGGED = 0.30
+W_PATTERN_BREAK = 1.0
+W_UNEXPECTED = 0.05
 # The onset-strength bands an expected hit's attack is looked for in: the 150 Hz-5 kHz transient of
 # the mix and the drum stem, for both classes (a kick's 30-150 Hz energy peaks a few ms after its
 # attack; the reviewer snaps to the same band).
@@ -146,6 +166,34 @@ def _occupancy(times, origin, s, nbars, first_bar):
     return occ
 
 
+def _slot_hits(times, origin, s, nbars, first_bar) -> dict[tuple[int, int], list[float]]:
+    """The label times in each (bar, slot), by the same nearest-slot rule as _occupancy."""
+    out: dict[tuple[int, int], list[float]] = {}
+    for t in times:
+        k = (t - origin) / s
+        kr = int(round(k))
+        if abs(k - kr) > 0.4:
+            continue
+        b, sl = divmod(kr - first_bar * SLOTS, SLOTS)
+        if 0 <= b < nbars:
+            out.setdefault((b, sl), []).append(float(t))
+    return out
+
+
+def pattern_gate(snare_occ: np.ndarray, any_occ: np.ndarray) -> tuple[np.ndarray, str]:
+    """The track's snare slot shares (of the bars with any mix label) and the gate's verdict."""
+    rows = snare_occ[any_occ]
+    share = rows.mean(0) if len(rows) else np.zeros(SLOTS)
+    top = float(share.max())
+    n_all = int(snare_occ.sum())
+    n_off = int(snare_occ[:, share < OFF_PATTERN_SHARE].sum())
+    if top < PATTERN_MIN_TOP:
+        return share, f"failed: the top snare slot is in {top:.2f} of the bars (< {PATTERN_MIN_TOP})"
+    if n_all and n_off / n_all > PATTERN_MAX_FLAGGED:
+        return share, f"failed: it would flag {n_off}/{n_all} snares (> {PATTERN_MAX_FLAGGED:.0%})"
+    return share, "passed"
+
+
 def _attack_peak(x: np.ndarray, tc: float, w: float, hop: float, thr: float) -> float | None:
     """The time of the strongest onset-strength peak of `x` within +-w of tc, or None when there's
     no local maximum there at least `thr` strong (the window's edge rising into a neighbour's attack
@@ -194,6 +242,9 @@ def analyse(mix: dict, stem: dict, feats, duration: float, tempo_hint: float | N
         return origin + ((fb + b) * SLOTS + sl) * s
 
     lab = {src: {c: _occupancy(d[c], origin, s, nb, fb) for c in CLASSES} for src, d in (("mix", mix), ("stem", stem))}
+    hits = {c: _slot_hits(mix[c], origin, s, nb, fb) for c in CLASSES}
+    sn_share, gate = pattern_gate(lab["mix"]["snare"], (lab["mix"]["kick"] | lab["mix"]["snare"]).any(1))
+    pattern_on = gate == "passed"
 
     # Attacks: the strongest kick/snare-band onset strength within +-min(20 ms, 0.4 slot).
     bands = {}
@@ -248,12 +299,21 @@ def analyse(mix: dict, stem: dict, feats, duration: float, tempo_hint: float | N
         cw = np.where(conf[lo:hi])[0] + lo
         row = {"bar": b, "start": round(max(0.0, bar_start(b)), 4), "end": min(duration, round(bar_start(b + 1), 4))}
         miss_w = 0.0
-        ext_n = 0
+        ext_w = 0.0
         expected: list[dict] = []
+        unexpected: list[dict] = []
         for c in CLASSES:
             P = union[c][cw].mean(0) if len(cw) >= 4 else gpat[c]
             miss = (P >= 0.5) & ~lab["mix"][c][b] & (att[b] >= att_thr)
-            extra = (P <= 0.1) & lab["mix"][c][b]
+            if c == "snare" and pattern_on:
+                shares, w_ext = sn_share, W_PATTERN_BREAK
+                extra = (sn_share < OFF_PATTERN_SHARE) & lab["mix"][c][b]
+            else:
+                shares, w_ext = P, W_UNEXPECTED
+                extra = (P <= 0.1) & lab["mix"][c][b]
+            for sl in np.where(extra)[0]:
+                unexpected += [{"time": round(t, 4), "type": c, "share": round(float(shares[sl]), 2)}
+                               for t in hits[c].get((b, int(sl)), [])]
             for sl in np.where(miss)[0]:
                 tg = slot_time(b, sl)
                 tp = _attack_peak(att_peak, tg, w, hop, att_thr)
@@ -263,12 +323,13 @@ def analyse(mix: dict, stem: dict, feats, duration: float, tempo_hint: float | N
             row[f"missing_{c}"] = int(miss.sum())
             row[f"unexpected_{c}"] = int(extra.sum())
             miss_w += float(P[miss].sum())
-            ext_n += int(extra.sum())
+            ext_w += w_ext * int(extra.sum())
         row["disagree"] = int(dis[b])
         row["filter"] = bool(filt[b])
         row["filter_z"] = round(float(fz[b]), 2)
-        row["score"] = round(row["disagree"] + miss_w + 0.05 * ext_n + (0.05 if row["filter"] else 0.0), 3)
+        row["score"] = round(row["disagree"] + miss_w + ext_w + (0.05 if row["filter"] else 0.0), 3)
         row["expected"] = sorted((e for e in expected if 0 <= e["time"] <= duration), key=lambda e: e["time"])
+        row["unexpected"] = sorted(unexpected, key=lambda e: e["time"])
         if row["end"] > row["start"]:
             bars.append(row)
     grid = {"bpm": round(60.0 / g["T"], 4), "beat_s": round(g["T"], 6), "origin_s": round(origin, 4),
@@ -276,7 +337,9 @@ def analyse(mix: dict, stem: dict, feats, duration: float, tempo_hint: float | N
             "fit_residual_ms_median": round(g["res_ms_median"], 2), "bars": len(bars),
             "confident_bars": int(conf.sum()),
             # None: under 20 labelled attacks in confident bars, so no missing-hit evidence at all
-            "attack_threshold": round(att_thr, 4) if np.isfinite(att_thr) else None}
+            "attack_threshold": round(att_thr, 4) if np.isfinite(att_thr) else None,
+            "pattern": {"snare_slot_share": [round(float(x), 3) for x in sn_share],
+                        "off_pattern_share": OFF_PATTERN_SHARE, "gate": gate}}
     return grid, bars
 
 
@@ -353,7 +416,9 @@ def main() -> int:
             print(f"WARNING {stem}: under 20 labelled attacks in {grid['confident_bars']} confident bars: "
                   "no attack threshold, so no missing-hit evidence or expected hits for this track")
         hi = sum(r["end"] - r["start"] for r in doc["ranges"] if r["tier"] == "high")
-        print(f"{stem}: {grid['bpm']:.2f} BPM, {grid['bars']} bars, high-tier {100 * hi / duration:.0f}% of the track")
+        pb = sum(e["type"] == "snare" for b in bars for e in b["unexpected"]) if grid["pattern"]["gate"] == "passed" else 0
+        print(f"{stem}: {grid['bpm']:.2f} BPM, {grid['bars']} bars, high-tier {100 * hi / duration:.0f}% of the track, "
+              f"pattern gate {grid['pattern']['gate']}" + (f" ({pb} pattern-break snares)" if pb else ""))
     return 0
 
 

@@ -1,49 +1,70 @@
 {
-  "purpose": "Review priority for the labels reviewer (blinky_time labels-service/): bars where mix-level ADTOF labels are most likely wrong, so humans fix the bad sections first. Not ground truth; the scorer never reads it.",
-  "generator": {
-    "script": "scripts/drum_suspect.py",
-    "features_script": "scripts/drum_suspect_features.py",
-    "inputs": [
-      "edm/drums_adtof (mix-level ADTOF)",
-      "edm/drums_adtof_stem (ADTOF on the HT-Demucs drum stem)",
-      "per-track features from the Spark gpu_task below"
-    ]
+ "purpose": "Review priority for the labels reviewer (blinky_time labels-service/): bars where mix-level ADTOF labels are most likely wrong, so humans fix the bad sections first. Not ground truth; the scorer never reads it.",
+ "generator": {
+  "script": "scripts/drum_suspect.py",
+  "features_script": "scripts/drum_suspect_features.py",
+  "inputs": [
+   "edm/drums_adtof (mix-level ADTOF)",
+   "edm/drums_adtof_stem (ADTOF on the HT-Demucs drum stem)",
+   "per-track features from the Spark gpu_task below"
+  ]
+ },
+ "features": {
+  "spark_job": "0c7ef79058ed4688a57ea871d93865b5",
+  "job_type": "gpu_task",
+  "runtime": "torch-cu130",
+  "code_bundle_sha256": "ebccd4ecd574402a32442b0ec80bb7afe7222dcafb5bcfbfa117003ae1903ea4",
+  "librosa": "1.0.0",
+  "outputs": "blinky/seedexp-20261125/gpu/0c7ef79058ed4688a57ea871d93865b5/feats/<stem>.npz",
+  "drum_stems": "the htdemucs separate jobs listed in edm/drums_adtof_stem/PROVENANCE.json",
+  "note": "band envelopes have a 44-sample hop (0.9977 ms at 44.1 kHz), recorded as os_hop_s"
+ },
+ "evaluation_2026-11-26": {
+  "ground_truth": "dnb-energetic-breakbeat owner draft: 0 s of reviewed ranges, so only the 32 hits the owner added (5 kicks, 27 snares) are known corrections; scripts/drum_suspect_eval.py",
+  "tiers": {
+   "high": "17/32 corrections in 21% of the track (2.5x random)",
+   "high+medium": "27/32 in 40% (2.1x)",
+   "any tier": "32/32 in 64%"
   },
-  "features": {
-    "spark_job": "0c7ef79058ed4688a57ea871d93865b5",
-    "job_type": "gpu_task",
-    "runtime": "torch-cu130",
-    "code_bundle_sha256": "ebccd4ecd574402a32442b0ec80bb7afe7222dcafb5bcfbfa117003ae1903ea4",
-    "librosa": "1.0.0",
-    "outputs": "blinky/seedexp-20261125/gpu/0c7ef79058ed4688a57ea871d93865b5/feats/<stem>.npz",
-    "drum_stems": "the htdemucs separate jobs listed in edm/drums_adtof_stem/PROVENANCE.json",
-    "note": "band envelopes have a 44-sample hop (0.9977 ms at 44.1 kHz), recorded as os_hop_s"
+  "signals_alone_at_budget": {
+   "mix/stem disagreement": "9/32 at 10%, 18/32 at 21%, 27/32 at 31%",
+   "pattern missing (P>=0.5, no label, attack present)": "10/32 at 10%, 17/32 at 21%, 24/32 at 31%",
+   "filter (drum-stem centroid/rolloff z>3)": "6/32 at 10%, 6/32 at 21%, 7/32 at 31%",
+   "random": "3.2/32 at 10%, 6.7/32 at 21%, 9.9/32 at 31%"
   },
-  "evaluation_2026-11-26": {
-    "ground_truth": "dnb-energetic-breakbeat owner draft: 0 s of reviewed ranges, so only the 32 hits the owner added (5 kicks, 27 snares) are known corrections; scripts/drum_suspect_eval.py",
-    "tiers": {
-      "high": "17/32 corrections in 21% of the track (2.5x random)",
-      "high+medium": "27/32 in 40% (2.1x)",
-      "any tier": "32/32 in 64%"
-    },
-    "signals_alone_at_budget": {
-      "mix/stem disagreement": "9/32 at 10%, 18/32 at 21%, 27/32 at 31%",
-      "pattern missing (P>=0.5, no label, attack present)": "10/32 at 10%, 17/32 at 21%, 24/32 at 31%",
-      "filter (drum-stem centroid/rolloff z>3)": "6/32 at 10%, 6/32 at 21%, 7/32 at 31%",
-      "random": "3.2/32 at 10%, 6.7/32 at 21%, 9.9/32 at 31%"
-    },
-    "weights": "disagreement and pattern-missing weighted equally (independent evidence; disagreement is partly circular here because ADTOF on the stem found 22 of the 27 snares); unexpected and filter only break ties",
-    "caveat": "One track, 32 hits, no reviewed negatives. Re-check once reviewed ranges exist.",
-    "expected_hits": "24/32 of the owner's added hits (5 kicks, 27 snares) are within +-30 ms of a same-class expected-hit marker (22 within +-10 ms); the track has 57 markers, 48 at a measured attack. The other 8 had P<0.5 or too weak an attack."
+  "weights": "disagreement and pattern-missing weighted equally (independent evidence; disagreement is partly circular here because ADTOF on the stem found 22 of the 27 snares); unexpected and filter only break ties",
+  "caveat": "One track, 32 hits, no reviewed negatives. Re-check once reviewed ranges exist.",
+  "expected_hits": "24/32 of the owner's added hits (5 kicks, 27 snares) are within +-30 ms of a same-class expected-hit marker (22 within +-10 ms); the track has 57 markers, 48 at a measured attack. The other 8 had P<0.5 or too weak an attack."
+ },
+ "schema": 3,
+ "schema_history": {
+  "1": "per-bar evidence counts, score, rank, tier, ranges (2026-11-26, #15)",
+  "2": "adds per-bar `expected`: each expected-but-missing hit (P>=0.5, no mix label, attack present) as {time, type, p, attack, at}; `at` is \"attack\" when the time is the strongest 150 Hz-5 kHz onset-strength peak of the mix or drum stem within +-min(20 ms, 0.4 slot) of the slot (a local maximum at least the attack threshold), else \"grid\" (the slot's grid time). Every other field is unchanged.",
+  "3": "adds per-bar `unexpected` (each unexpected hit as {time, type, share}) and `grid.pattern` ({snare_slot_share, off_pattern_share, gate}). On a track whose gate passes, unexpected_snare is the pattern break (a mix snare in a 16th slot that the mix snares use in under 35% of the bars with any mix label, track-wide) at weight 1.0, replacing the P<=0.1 rule (weight 0.05) for snares. Gate: the top snare slot in >= 60% of those bars, and the rule flagging <= 30% of the track's snares; 13 of 18 tracks pass. Every other field unchanged."
+ },
+ "regenerated_2026-11-26": {
+  "how": "scripts/drum_suspect.py on the build host, from the same Spark feature files (fetched from the object store with blinky-server's Spark client); one-shot CPU run",
+  "check": "every map is identical to schema 1 apart from `schema` and the added `expected` lists (scores, ranks, tiers and ranges unchanged); 1004 expected hits over the 18 tracks, one per missing_kick/missing_snare count, 942 placed at a measured attack",
+  "placement_choice": "the 150 Hz-5 kHz band of mix and stem (max) with the attack threshold; on dnb-energetic-breakbeat the grid time alone puts 23/32 added hits within 30 ms (20 within 10 ms), the attack peak 24/32 (22 within 10 ms, median error 0.2 ms); the mix's band alone 23/32"
+ },
+ "evaluation_2026-11-30": {
+  "ground_truth": "two complete human files (edm-trap-electro, reggaeton-fuego-lento): ADTOF's misses and false hits (+-50 ms, per class) over the whole track; scripts/drum_suspect_eval.py and scripts/drum_review_diff.py",
+  "per_hit": {
+   "edm-trap-electro": "60 snares flagged as pattern breaks, 58 of them removed by the owner (precision 0.97); the owner removed 61 (recall 0.95)",
+   "reggaeton-fuego-lento": "18 flagged, 18 removed (precision 1.00); the owner removed 20 (recall 0.90)"
   },
-  "schema": 2,
-  "schema_history": {
-    "1": "per-bar evidence counts, score, rank, tier, ranges (2026-11-26, #15)",
-    "2": "adds per-bar `expected`: each expected-but-missing hit (P>=0.5, no mix label, attack present) as {time, type, p, attack, at}; `at` is \"attack\" when the time is the strongest 150 Hz-5 kHz onset-strength peak of the mix or drum stem within +-min(20 ms, 0.4 slot) of the slot (a local maximum at least the attack threshold), else \"grid\" (the slot's grid time). Every other field is unchanged."
+  "tiers_before_after": {
+   "edm-trap-electro": "high 19/72 -> 26/72 in 21% of the track; high+medium 31/72 -> 48/72 in 40%",
+   "reggaeton-fuego-lento": "high 6/29 -> 8/29; high+medium 10/29 -> 20/29; any tier 13/29 -> 29/29 (72% of the track)",
+   "dnb-energetic-breakbeat (draft, added hits only)": "high 18/33 -> 17/33; high+medium 28/33 -> 31/33"
   },
-  "regenerated_2026-11-26": {
-    "how": "scripts/drum_suspect.py on the build host, from the same Spark feature files (fetched from the object store with blinky-server's Spark client); one-shot CPU run",
-    "check": "every map is identical to schema 1 apart from `schema` and the added `expected` lists (scores, ranks, tiers and ranges unchanged); 1004 expected hits over the 18 tracks, one per missing_kick/missing_snare count, 942 placed at a measured attack",
-    "placement_choice": "the 150 Hz-5 kHz band of mix and stem (max) with the attack threshold; on dnb-energetic-breakbeat the grid time alone puts 23/32 added hits within 30 ms (20 within 10 ms), the attack peak 24/32 (22 within 10 ms, median error 0.2 ms); the mix's band alone 23/32"
-  }
+  "why_bars_cap_out": "edm-trap-electro's false snares are spread over almost every bar, so no 40% of the track can hold them; the per-hit `unexpected` list is what the reviewer marks",
+  "gate_failures": "breakbeat-drive and dubstep-edm-halftime (top snare slot in 0.57 and 0.52 of the bars), techno-dub-groove and techno-minimal-emotion (0.27, 0.20), trance-party (it would flag 78/156 snares): no single snare pattern, or the grid/period is wrong; unreviewed",
+  "thresholds": "35% from the two reviewed tracks (label-free rule, labels used only to judge it); 60% and 30% chosen from ADTOF output statistics across all 18 tracks, without labels",
+  "caveat": "two complete tracks; re-check as reviews land (scripts/drum_review_diff.py)"
+ },
+ "regenerated_2026-11-30": {
+  "how": "scripts/drum_suspect.py on the build host from the same Spark feature files (refetched with blinky-server's Spark client); the unchanged script reproduced the committed schema-2 maps byte for byte first",
+  "check": "scores, tiers and ranges change only through unexpected_snare on the 13 gated tracks; disagree, missing, filter and expected are unchanged"
+ }
 }

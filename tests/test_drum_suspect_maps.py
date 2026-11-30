@@ -32,8 +32,11 @@ def test_every_track_has_a_map():
 def test_corpus_map_is_well_formed(f):
     manifest = json.loads((EDM / "track_manifest.json").read_text())
     d = _strict(f.read_text(), f.name)
-    assert d["schema"] == 2 and d["track"] == f.stem
+    assert d["schema"] == 3 and d["track"] == f.stem
     assert d["duration"] == pytest.approx(manifest[f.stem]["duration"])
+    pat = d["grid"]["pattern"]
+    assert len(pat["snare_slot_share"]) == 16 and all(0 <= x <= 1 for x in pat["snare_slot_share"])
+    assert pat["gate"] == "passed" or pat["gate"].startswith("failed: ")
     thr = d["grid"]["attack_threshold"]
     assert thr is None or (isinstance(thr, (int, float)) and math.isfinite(thr))
     for r in d["ranges"]:
@@ -56,3 +59,10 @@ def test_corpus_map_is_well_formed(f):
             assert 0 <= e["time"] <= d["duration"] and 0.5 <= e["p"] <= 1.0
             # within the bar, give or take the attack window at its edges
             assert b["start"] - 0.025 <= e["time"] <= b["end"] + 0.025
+        un = b["unexpected"]
+        # one entry per labelled hit in an unexpected slot: at least one per counted slot
+        assert len(un) >= b["unexpected_kick"] + b["unexpected_snare"]
+        assert sum(e["type"] == "snare" for e in un) >= b["unexpected_snare"]
+        assert [e["time"] for e in un] == sorted(e["time"] for e in un)
+        for e in un:
+            assert e["type"] in ("kick", "snare") and 0 <= e["share"] <= 1

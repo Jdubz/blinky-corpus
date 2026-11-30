@@ -59,10 +59,55 @@ Each rule was tried on both tracks. Precision, recall and F-score are against th
 - **Attack separates them in both tracks;** a fixed spectral band doesn't. Spectral checks only work relative to the track's own snares.
 - **Prominence separates them on the trap track only.** On the reggaeton track, a 60 ms window is dominated by the bass.
 
+## The pattern break needs a gate
+
+Applied label-free to all 18 tracks, the 35% rule removes about the share of snares the owner removed on the two reviewed tracks (24% and 22%, against 25% and 23%). On 5 of the other 16 tracks it would flag half or all of the snares:
+- breakbeat-drive, dubstep-edm-halftime, techno-dub-groove and techno-minimal-emotion: no snare slot is used in more than 57% of the bars;
+- trance-party: it would flag 78 of 156 snares.
+
+Either the grid or pattern period is wrong there, or those "snares" are all percussion; nobody has reviewed them yet. A pattern break is rare by definition, so the rule applies only where the track has one dominant snare pattern:
+- the top snare slot is in at least 60% of the bars;
+- the rule would flag at most 30% of the snares.
+
+13 of the 18 tracks pass. Both thresholds come from ADTOF's own output across all 18 tracks, without labels.
+
+ADTOF also fails the other way: on dnb-energetic-breakbeat, 26 of the 27 snares the owner added had been labelled hi-hat by ADTOF. A rule that only deletes can't fix that.
+
+## In the suspect map (schema 3, 2026-11-30)
+
+`scripts/drum_suspect.py` now flags each pattern-break snare on a gated track, as `unexpected` in its bar with the time and the slot share, at full weight in the bar's score. The gate's verdict and the snare slot shares are `grid.pattern`.
+
+On the reviewed tracks:
+- edm-trap-electro: 58 of its 60 flags were snares the owner removed (recall 0.95);
+- reggaeton-fuego-lento: 18 of 18 (recall 0.90).
+
+The bar tiers improve less, because the trap track's false snares are spread over almost every bar. Marking the flagged hits themselves in the reviewer is what helps. Numbers: `edm/drums_suspect/PROVENANCE.json`, "evaluation_2026-11-30".
+
+## Correcting the labels themselves (researched 2026-11-30, not built)
+
+What fits our setup, ranked:
+1. **Keep ADTOF, but keep its frame activations, and re-decide snares from them.**
+   - Today `drums_adtof/` comes from blinky_time's `ml-training/scripts/adtof_labels.py`, which computes the activations and throws them away. The Spark's `transcribe` job can return them (`"activations": true`).
+   - Then a per-slot threshold, lower in the track's common slots and higher in rare ones, recovers misses as well as dropping false snares.
+   - Merge a no-attack peak within ¾ of a 16th before a stronger one, ADTOF's double peak: its peak picking combines only within 20 ms.
+   - Apply only on gated tracks.
+   - ADTOF picked its thresholds by grid search on its own validation data, and electronic music is its weakest material (F 0.65 on RBMA13, against 0.85+ on acoustic sets; Riley & Dixon 2025).
+2. **Judge a flagged hit against a per-track snare prototype** built from confident hits (Yoshii, Goto & Okuno 2007), mainly to keep real fills.
+3. **Use the drum stem only as a source of extra recall** in common slots.
+4. **Don't swap models yet.** Nothing that runs here is shown to beat ADTOF on electronic music.
+
+**The first experiment:**
+1. Re-run ADTOF on the 18 mixes as a Spark `transcribe` job, keeping activations.
+2. Check that stock peak picking reproduces `drums_adtof/`.
+3. Score four variants without tuning on the reviewed labels: stock, the hard rule, the per-slot threshold with the gate, and that plus the ghost merge.
+4. Adopt only if snare F beats the hard rule on every complete track, kicks are unchanged, dnb's added snares are recovered, and no unreviewed track changes by more than 30%.
+
+**At corpus scale without review:** only the ghost merge and the gated per-slot threshold are safe to apply automatically, and each changed hit records why. Everything else flags.
+
 ## What to do with it
 
-- **The suspect map** (`scripts/drum_suspect.py`) should rank snares in rarely used slots, and snares with no attack, as suspect. That points reviewers at these false snares first.
-- **The reviewer** shows the beat grid behind the lanes (blinky_time labels-service), so pattern breaks are visible at a glance.
+- **The suspect map** flags pattern-break snares (done, schema 3, above). Still to add: snares with no attack, the ghost peak.
+- **The reviewer** shows the beat grid behind the lanes (blinky_time labels-service). Next, it should mark the suspect map's flagged hits themselves.
 - **Blinky's own snare detection (blinky-firmware#8):**
   - a snare needs a fresh attack, not just energy;
   - judge its spectrum against the track's running snare profile, not a fixed band;
