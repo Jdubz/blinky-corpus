@@ -13,6 +13,12 @@ V2  per-slot snare threshold: the snare threshold times the slot's prior odds ag
     V0's own slot shares within +-16 bars, bounded to [0.12, 0.6]; gated tracks only.
 V3  V2 plus the ghost merge: a snare peak with another within 3/4 of a grid 16th after it and no attack
     of its own (below the suspect map's attack threshold). Needs the suspect features (--features).
+V4  V1's removals plus V2's additions only in common slots: the V2 snares no V0 snare matches (+-50 ms),
+    kept where the slot's local share is at least 50%. Defined 2026-11-30, before the third complete review
+    (dnb-energetic-breakbeat) was scored: that track is its validation.
+V5  V4 plus a ghost merge whose window is absolute time (GHOST_WIN_S, 300 ms), not grid steps: V3's grid
+    window was 61 ms on reggaeton's double-time grid against ghosts 170-190 ms early. The 300 ms bound was
+    informed by reggaeton, so dnb is its unseen test too.
 Every parameter is fixed without the reviewed labels; the labels only score. Results and what they
 mean: docs/DRUM_LABEL_FINDINGS.md.
 
@@ -37,6 +43,8 @@ OFF = 0.35
 TOP_MIN, MAX_FLAG = 0.60, 0.30
 W_BARS = 16
 THR_LO, THR_HI = 0.12, 0.60
+COMMON = 0.50      # V4: additions only where the slot's local share is at least this
+GHOST_WIN_S = 0.30  # V5: a no-attack snare peak this close before another is the same hit
 
 
 def proc_curve(act: np.ndarray) -> np.ndarray:
@@ -93,9 +101,9 @@ def slot_of(t, origin, step):
     return k % 16, k // 16
 
 
-def ghost_merge(v2: np.ndarray, f, att_thr: float | None, step: float, gated: bool) -> np.ndarray:
-    """V3: drop a snare peak with another within 3/4 of a grid 16th after it and no attack of its own
-    (the suspect map's onset-strength bands and attack threshold). Ungated or no threshold: V2."""
+def ghost_merge(v2: np.ndarray, f, att_thr: float | None, window_s: float, gated: bool) -> np.ndarray:
+    """Drop a snare peak with another within window_s after it and no attack of its own (the suspect
+    map's onset-strength bands and attack threshold). Ungated or no threshold: unchanged."""
     if not gated or att_thr is None or not len(v2):
         return v2
     hop = float(f["os_hop_s"][0])
@@ -111,7 +119,7 @@ def ghost_merge(v2: np.ndarray, f, att_thr: float | None, step: float, gated: bo
         i0, i1 = max(0, int((t - 0.02) / hop)), min(m, int((t + 0.02) / hop) + 1)
         return float(att_all[i0:i1].max()) if i1 > i0 else 0.0
     keep = [t for j, t in enumerate(v2)
-            if not ((v2[j + 1] - t if j + 1 < len(v2) else 9.0) <= 0.75 * step and attack(t) < att_thr)]
+            if not ((v2[j + 1] - t if j + 1 < len(v2) else 9.0) <= window_s and attack(t) < att_thr)]
     return np.array(keep)
 
 
@@ -164,10 +172,10 @@ def main() -> None:
         # V2: a per-frame snare threshold from the slot's local share (V0, +-16 bars), as prior odds
         n = len(procs[SNARE])
         thr = np.full(n, THR[SNARE], np.float32)
+        share_local: dict[int, np.ndarray] = {}
         if gated:
             fr_t = np.arange(n) / FPS
             fsl, fbar = slot_of(fr_t, origin, step)
-            share_local = {}
             for b in set(fbar.tolist()):
                 lo, hi = b - W_BARS, b + W_BARS
                 win = [x for x in bars if lo <= x <= hi]
@@ -184,12 +192,27 @@ def main() -> None:
         v2 = np.array(v2_idx) / FPS
 
         # V3: ghost merge on V2 (attack from the suspect features, threshold = the map's own)
-        v3 = None if feats_dir is None else ghost_merge(v2, np.load(feats_dir / f"{stem}.npz"),
-                                                          g.get("attack_threshold"), step, gated)
+        feats = None if feats_dir is None else np.load(feats_dir / f"{stem}.npz")
+        v3 = None if feats is None else ghost_merge(v2, feats, g.get("attack_threshold"), 0.75 * step, gated)
+
+        # V4: V1's removals, plus V2's additions only in common slots
+        v4 = v1
+        if gated:
+            add = []
+            for t in v2:
+                if len(v0[SNARE]) and np.min(np.abs(v0[SNARE] - t)) <= TOL:
+                    continue
+                sl, bar = slot_of(t, origin, step)
+                if share_local.get(int(bar), share)[int(sl)] >= COMMON:
+                    add.append(t)
+            v4 = np.sort(np.concatenate([v1, np.array(add)])) if add else v1
+        # V5: V4 with the absolute-time ghost merge
+        v5 = None if feats is None else ghost_merge(v4, feats, g.get("attack_threshold"), GHOST_WIN_S, gated)
 
         row = {"track": stem, "gated": bool(gated), "top": round(float(share.max()), 2),
                "parity_kick": parity[KICK], "parity_snare": parity[SNARE],
-               "snares": {"v0": len(v0[SNARE]), "v1": len(v1), "v2": len(v2), "v3": None if v3 is None else len(v3)}}
+               "snares": {"v0": len(v0[SNARE]), "v1": len(v1), "v2": len(v2), "v3": None if v3 is None else len(v3),
+                          "v4": len(v4), "v5": None if v5 is None else len(v5)}}
         hf = edm / "drums_human" / f"{stem}.drums.json"
         if hf.is_file():
             h = json.loads(hf.read_text())
@@ -197,12 +220,12 @@ def main() -> None:
             hk = np.array(sorted(o["time"] for o in h["onsets"] if o["type"] == "kick"))
             if h.get("complete"):
                 row["complete"] = {k: [round(x, 3) for x in prf(hs, v)] for k, v in
-                                   (("v0", v0[SNARE]), ("v1", v1), ("v2", v2), ("v3", v3)) if v is not None}
+                                   (("v0", v0[SNARE]), ("v1", v1), ("v2", v2), ("v3", v3), ("v4", v4), ("v5", v5)) if v is not None}
                 row["kick_v0"] = [round(x, 3) for x in prf(hk, v0[KICK])]
             else:
                 added = np.array([t for t in hs if not len(ref[SNARE]) or np.min(np.abs(ref[SNARE] - t)) > TOL])
                 row["added_recall"] = {k: f"{match(added, v)}/{len(added)}" for k, v in
-                                       (("v0", v0[SNARE]), ("v1", v1), ("v2", v2), ("v3", v3)) if v is not None}
+                                       (("v0", v0[SNARE]), ("v1", v1), ("v2", v2), ("v3", v3), ("v4", v4), ("v5", v5)) if v is not None}
         rows.append(row)
     print(json.dumps(rows, indent=1))
 
