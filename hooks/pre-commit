@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Pre-commit: CI's fast checks on the staged files (scripts/fast_checks.sh). Install with
+# scripts/install-hooks.sh. Bypass once with `git commit --no-verify`.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+scripts/fast_checks.sh --staged

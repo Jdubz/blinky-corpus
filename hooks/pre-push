@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Pre-push: CI's fast checks on everything each pushed branch changes (scripts/fast_checks.sh),
+# the human label files' check included. Install with scripts/install-hooks.sh. Bypass once
+# with `git push --no-verify`.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+ZERO=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+    [ "$local_sha" = "$ZERO" ] && continue # a branch deletion
+    if [ "$remote_sha" = "$ZERO" ]; then
+        base="$(git merge-base origin/main "$local_sha" 2>/dev/null || echo origin/main)"
+    else
+        base="$remote_sha"
+    fi
+    scripts/fast_checks.sh --range "$base..$local_sha"
+done
