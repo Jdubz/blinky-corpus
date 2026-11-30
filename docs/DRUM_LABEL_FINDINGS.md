@@ -15,7 +15,7 @@ The data below agrees with all four.
 
 ## Tracks reviewed so far
 
-Two complete tracks, 2026-11-29: `edm-trap-electro` (139 BPM) and `reggaeton-fuego-lento` (92 BPM, gridded at 184). Matching is within ±50 ms.
+Two complete tracks, 2026-11-29: `edm-trap-electro` (139 BPM) and `reggaeton-fuego-lento` (92 BPM, gridded at 184); two more on 2026-11-30 (dnb-energetic-breakbeat, techno-machine-drum: the validation below). Matching is within ±50 ms.
 
 | | kicks: precision / recall | snares: precision / recall | snares removed / added |
 |---|---|---|---|
@@ -123,6 +123,34 @@ What fits our setup, ranked:
   - a ghost merge whose window doesn't depend on the grid's octave.
 
   Adopt V4 only if it beats V1 on every complete track, the newly completed one included.
+
+**Validation on two more complete reviews (2026-11-30):** dnb-energetic-breakbeat and techno-machine-drum, scored after V4 and V5 were committed.
+
+| snare F (P, R) | V0 stock | V1 hard rule | V2 per-slot δ | V4 combined |
+|---|---|---|---|---|
+| edm-trap-electro | 0.848 | 0.971 | 0.974 | **0.974** |
+| reggaeton-fuego-lento | 0.872 | **0.978** | 0.924 | 0.971 |
+| dnb-energetic-breakbeat (unseen) | 0.785 (0.76, 0.81) | 0.897 (1.00, 0.81) | 0.946 | **0.946** (1.00, 0.90) |
+| techno-machine-drum (unseen) | **0.536** (0.37, 0.98) | 0.491 (0.34, 0.86) | 0.543 | 0.483 (0.34, 0.86) |
+
+- **Not adopted:** V4 beats V1 on dnb (+0.05: V1's removals plus recovered misses) and on trap. It trails V1 on reggaeton (−0.007) and on techno-machine-drum. V5 equals V4 everywhere: once V1 has removed the off-pattern ghosts, the ghost merge has nothing left.
+- **dnb:** all 40 snares the owner removed are off-pattern (slot share 0), the hard rule's precision is 1.00, and V4 recovers 9 more of the misses.
+  - The owner's note: "as soon as the high pass filter engages we get a lot of false positive snares".
+  - ADTOF also called 29 of the real snares hi-hats, and 116 of the 126 it got right co-fire with a hat.
+- **techno-machine-drum, a failure mode the pattern rule can't see:** ADTOF labels the kick as a snare as well.
+  - 67 of the 82 removed snares sit on a human kick (±30 ms), with 94% of their energy below 150 Hz and 0.3% in 1.5–5 kHz.
+  - The real snares carry 10% in 1.5–5 kHz. Relative to the confident snares that is 0.92 against 0.03.
+  - Those doubles sit on the kick slots, so they *are* the pattern. The rule removes real snares instead (recall 0.98 → 0.86).
+  - The owner's note: two different snares, "a hard clap and a soft snare", both real, unlike the prominent shakers (labelled hi-hat by ADTOF).
+- **What it shows about the gate:** it reads ADTOF's own snare pattern, and kick doubles inflate it. machine-drum's ADTOF snares look 83% dominant, while the real snares sit in 35–37% of bars. A gate built from snares that don't co-fire with a kick would have refused this track. A hypothesis, to check on the next review.
+- **What it shows about track-relative features:** the "confident snare" reference (no hat co-fire, attack ≥ 2 dB) picked the wrong class on dnb, whose real snares co-fire with hats. Relative crack came out *inverted* there: real 0.09, false 0.44. Seeding a per-track reference from the detector's own hits is the self-confirmation trap the literature warns about. An anchored seed or a teacher (blinky-firmware `docs/ADAPTIVE_DETECTION_RESEARCH_2026_11.md`) is needed.
+- **Four failure modes now, one per track:**
+  - hats and percussion labelled snare (trap);
+  - ghost double peaks (reggaeton);
+  - filter-sweep false snares, plus real snares labelled hi-hat (dnb);
+  - kicks double-labelled as snares (techno-machine-drum).
+
+  The pattern break catches the first three. The fourth needs a kick-coincidence test against the track's own kick spectrum.
 
 **At corpus scale without review:** only the ghost merge and the gated per-slot threshold are safe to apply automatically, and each changed hit records why. Everything else flags.
 
