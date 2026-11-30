@@ -1,0 +1,12 @@
+{
+ "purpose": "ADTOF's frame activations for the 18 tracks, so its decisions can be re-made (thresholds, pattern priors) without re-running the model. Not labels; scripts/adtof_post.py and docs/DRUM_LABEL_FINDINGS.md.",
+ "format": "<stem>.npz: act (frames x 5, float16, 100 fps; columns = classes), classes ['kick','snare','tom','hihat','cymbal'], fps [100]",
+ "generator": {
+  "spark_job_type": "transcribe",
+  "payload": {"engine": "adtof", "activations": true, "output_prefix": "blinky/adtof-act-2026-11"},
+  "engine_version": "adtof-pytorch@85c192e7 (the commit edm/drums_adtof/ pins)",
+  "run": "2026-11-30, one job per mix, uploaded from the test box with blinky-server's Spark client",
+  "store": "the full events.json per track stays under blinky/adtof-act-2026-11/ in the Spark's object store (not reaped)"
+ },
+ "parity": "re-picked with scripts/adtof_post.py's copy of adtof-pytorch's NotePeakPickingProcessor, the float16 activations reproduce edm/drums_adtof/ kicks and snares on all 18 tracks within 10 ms (one kick of 323 on amapiano-vibez differs); tests/test_adtof_act.py"
+}
