@@ -276,6 +276,27 @@ Training decodes each FMA clip whole and chunks it (blinky_time `ml-training/scr
 - On three training clips and three edm/ tracks, libsndfile 1.2.2 and ffmpeg 7.1 decode the same number of samples with zero lag. So no encoder-delay offset shows between decoders on these files.
 - The reviewer's labels sit a signed median of −1.3 to +3.4 ms from ADTOF on every complete track, not the ~25 ms an untrimmed encoder delay would give.
 - These are the test box's library versions. The training run labels in the same Spark image that prepares the features, so ADTOF and the mel frames see the same decode.
+- **On the Spark (2026-12-01, a probe job in the training image, plus the transcribe engine on the same files):**
+  - The training image (`torch-cu130`) decodes through librosa 1.0.0, soundfile 0.14.0 and libsndfile 1.2.2. It has no ffmpeg or audioread, so `librosa.load` can only use libsndfile. Against soundfile itself it shows zero lag on 9 training clips and 3 edm/ tracks, and the 16 kHz load (training prep) against the 44.1 kHz load (ADTOF) also shows zero lag.
+  - Sample counts match the test box's libsndfile and ffmpeg exactly (1,323,119 or 1,321,967 per clip). All 9 clips carry an `Info` tag with encoder delay 0.
+  - The transcribe engine image (`spark-audio`, where edm/drums_adtof_act/ came from) gives the same decode. On one training clip and one edm/ track its librosa-flux onset envelope matches the training image's to 5e-6 at zero lag (1.45 ms frames). Its ADTOF activations match to 2.5e-4 at zero lag, which is the engine's 5-decimal rounding.
+  - So the offset between label decode and feature decode is 0 samples.
+
+## The training-corpus run (2026-12-01)
+
+blinky_time's `ml-training/adtof_corpus_job.py` runs as Spark `gpu_task` batches, labelling with `refine()` from this repo. Each batch publishes, per clip, the labels and the float16 activations of the mix and the drum stem, plus a `PROVENANCE.json` with the generator: ADTOF commit and weights hash, decoder, refinement version, V2 as the only automatic rule, and the flags.
+
+**The pilot: 58 clips with their stems** (ids 0101xx, 0140xx, 0159xx):
+- **All published:** 116 files plus the provenance. Every clip is 2,998–3,001 frames, about 30 s.
+- **Picker parity is exact:** the copied picker matches adtof-pytorch's own on all 3,499 kicks, 2,448 snares and 5,501 hi-hats.
+- **The labels reproduce:** `refine()` re-run on the test box from the published activations gives the same labels, changes and flags on all 58 clips.
+- **The gate passes on 21 of 58 clips.** 31 have no dominant snare slot (the top slot is in 33–57% of the bars), 2 have too few hits for a grid, and 1 fails on the 30% cap. FMA's electronic subset holds far more than four-on-the-floor.
+- **V2 changes 201 snares** (2,448 → 2,311). No clip changes by more than 27.5%; the median on gated clips is 16%.
+- **Flags:** 514 kick pattern breaks, 284 snares the stem run lacks, 199 uncapped pattern breaks, 58 pattern breaks.
+- **Cost:** 0.16 s per clip (median, mix and stem, on the GPU) and 0.40 GiB of GPU memory at peak. The job took 28 s from start to finish. Storage is 69 KB per clip (12.9 KB of labels, 56 KB of activations).
+- **Projected for 6,093 clips:** about 20 minutes of labelling plus staging over 16 batches, and about 420 MB.
+
+**The full run** launched the same day as 16 batches, one per two-digit id prefix (121–582 clips each), at priority 0. They are idempotent and resumable (blinky_time `ml-training/scripts/adtof_corpus_submit.py status`). In the first batch (121 clips: 57 s, of which 20 s labelling), 43 clips had too few kicks and snares for a grid and keep ADTOF's labels. Picker parity was exact again.
 
 ## What to do with it
 
