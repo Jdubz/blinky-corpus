@@ -73,13 +73,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# The grid and the bar phase are blinky_scoring's (one copy with adtof_post.py and the training labels).
+from blinky_scoring.adtof_refine import bar_phase, fit_grid  # noqa: E402
+from blinky_scoring.adtof_refine import occupancy as _occupancy  # noqa: E402
+
 SLOTS = 16
 W_BARS = 16
-GRID_TOL_S = 0.012
 FILTER_KEYS = ("centroid_drums", "rolloff_drums")
 TIERS = (("high", 0.20), ("medium", 0.40))
 CLASSES = ("kick", "snare")
@@ -99,71 +104,7 @@ PEAK_BANDS = (("mid", "mix"), ("mid", "drums"))
 # --- grid ---------------------------------------------------------------------------------
 
 
-def _refine(t: np.ndarray, T: float, iters: int = 4):
-    t0 = 0.0
-    for _ in range(iters):
-        s = T / 4
-        ph = np.angle(np.mean(np.exp(2j * np.pi * t / s))) / (2 * np.pi) * s
-        k = np.round((t - ph) / s)
-        ok = np.abs(t - (ph + k * s)) < 0.25 * s
-        if ok.sum() < 8:
-            return None
-        A = np.vstack([np.ones(ok.sum()), k[ok]]).T
-        (t0, s_new), *_ = np.linalg.lstsq(A, t[ok], rcond=None)
-        T = 4 * s_new
-    return T, t0
-
-
-def _grid_score(t: np.ndarray, T: float, t0: float):
-    s = T / 4
-    res = t - (t0 + np.round((t - t0) / s) * s)
-    on = float(np.mean(np.abs(res) <= GRID_TOL_S))
-    return on - min(1.0, 2 * GRID_TOL_S / s), on, res
-
-
-def fit_grid(times: list[float], tempo_hint: float | None = None) -> dict:
-    t = np.asarray(sorted(times), dtype=float)
-    if len(t) < 16:
-        raise ValueError(f"only {len(t)} kick/snare labels: too few to fit a grid")
-    Ts = 60.0 / np.arange(60, 200, 0.05)
-    vs = np.array([abs(np.mean(np.exp(2j * np.pi * t / T))) for T in Ts])
-    peaks = [i for i in range(1, len(vs) - 1) if vs[i] >= vs[i - 1] and vs[i] > vs[i + 1]]
-    cands = [Ts[i] for i in sorted(peaks, key=lambda i: -vs[i])[:25]]
-    if tempo_hint:
-        cands += [60.0 / (tempo_hint * f) for f in (1, 2, 0.5, 1.5, 2 / 3, 4 / 3, 0.75)]
-    best = None
-    for T in cands:
-        r = _refine(t, T)
-        if r is None or not (60 / 200 <= r[0] <= 60 / 50):
-            continue
-        sc = _grid_score(t, *r)[0]
-        if best is None or sc > best[0] + 1e-9:
-            best = (sc, r[0], r[1])
-    if best is None:
-        raise ValueError("no tempo candidate fits")
-    _, T, t0 = best
-    while 60 / T < 100:
-        T /= 2
-    while 60 / T >= 200:
-        T *= 2
-    _, on, res = _grid_score(t, T, t0)
-    return {"T": float(T), "t0": float(t0), "on16": on, "res_ms_median": float(np.median(np.abs(res)) * 1000)}
-
-
 # --- analysis -----------------------------------------------------------------------------
-
-
-def _occupancy(times, origin, s, nbars, first_bar):
-    occ = np.zeros((nbars, SLOTS), bool)
-    for t in times:
-        k = (t - origin) / s
-        kr = int(round(k))
-        if abs(k - kr) > 0.4:
-            continue
-        b, sl = divmod(kr - first_bar * SLOTS, SLOTS)
-        if 0 <= b < nbars:
-            occ[b, sl] = True
-    return occ
 
 
 def _slot_hits(times, origin, s, nbars, first_bar) -> dict[tuple[int, int], list[float]]:
@@ -221,19 +162,7 @@ def _robust_z(x: np.ndarray) -> np.ndarray:
 def analyse(mix: dict, stem: dict, feats, duration: float, tempo_hint: float | None = None):
     g = fit_grid(mix["kick"] + mix["snare"], tempo_hint)
     s, t0 = g["T"] / 4, g["t0"]
-    k_first = int(np.floor(-t0 / s))
-    k_last = int(np.ceil((duration - t0) / s))
-    best = None
-    for ph in range(4):  # downbeat: the bar phase with the most kicks on 1 and snares on 2 and 4
-        fb = int(np.floor((k_first - 4 * ph) / SLOTS))
-        nb = (k_last - (fb * SLOTS + 4 * ph)) // SLOTS + 1
-        kk = _occupancy(mix["kick"], t0 + 4 * ph * s, s, nb, fb)
-        sn = _occupancy(mix["snare"], t0 + 4 * ph * s, s, nb, fb)
-        sc = int(kk[:, 0].sum() + sn[:, 4].sum() + sn[:, 12].sum())
-        if best is None or sc > best[0]:
-            best = (sc, ph, fb, nb)
-    _, ph, fb, nb = best
-    origin = t0 + 4 * ph * s
+    origin, fb, nb = bar_phase(mix["kick"], mix["snare"], g["T"], t0, duration)
 
     def bar_start(b):
         return origin + (fb + b) * SLOTS * s
