@@ -30,7 +30,7 @@ Eight complete tracks. `edm-trap-electro` (139 BPM) and `reggaeton-fuego-lento` 
 
 - **ADTOF's kicks are close to right; its snares have too many hits.** Kick recall is at least 0.963 everywhere. The reviewers deleted 413 snares and added 97.
 - **Timing isn't something the reviews correct.** On 2026-11-30 the reviewer re-snapped every track to the grid and then the strongest 150 Hz–5 kHz attack within 15 ms (blinky_time `labels-service/README.md`).
-  - Kept hits sit a median 2.4–4.5 ms from ADTOF on the complete tracks, and 2.3–4.5 ms on the ten nobody has reviewed.
+  - Kept hits sit a median 2.4–4.5 ms from ADTOF on the complete tracks, and 2.3–4.4 ms on the ten nobody has reviewed (`scripts/drum_label_stats.py`, in `docs/drum_label_stats.json` with the shares below).
   - Hits more than 10 ms from ADTOF: 3.8% on complete tracks, 3.5% on unreviewed ones. None anywhere is more than 20 ms away.
   - So ADTOF's placement holds to within its 10 ms frame, and any move the owner made is too small to tell apart from the snap.
 - **ADTOF on the drum stem** (`drums_adtof_stem/`) has better snares than the mix on 5 of the 8 tracks: dubstep 0.830 F against 0.504, trance-party 0.681 against 0.479, techno-machine-drum 0.686 against 0.536. It is worse on the trap, reggaeton and goa tracks (0.752 against 0.848 on trap), and its kicks are worse (techno-machine-drum precision 0.66, reggaeton recall 0.81). Neither run is the better seed on its own; V7 below uses the stem to confirm the mix.
@@ -112,7 +112,7 @@ What fits our setup, ranked:
 4. Adopt only if snare F beats the hard rule on every complete track, kicks are unchanged, dnb's added snares are recovered, and no unreviewed track changes by more than 30%.
 
 **The first experiment, run 2026-11-30** (`scripts/adtof_post.py`; activations in `edm/drums_adtof_act/`):
-- **Parity holds.** ADTOF re-run on the Spark with activations kept, re-picked with a copy of its own picker, reproduces `drums_adtof/` on all 18 tracks within 10 ms (one kick of 323 differs). `tests/test_adtof_act.py` holds it there.
+- **Parity holds.** ADTOF re-run on the Spark with activations kept, re-picked with a copy of its own picker, reproduces `drums_adtof/` on all 18 tracks within 10 ms, with two exceptions: amapiano-vibez re-picks 323 of its 324 kicks, and trance-party re-picks 157 snares against `drums_adtof/`'s 156. That one snare is why trance-party's stock snare F is 0.477 in the variant tables and 0.479 in the review diff (`docs/drum_label_stats.json`, "parity"). `tests/test_adtof_act.py` holds it there.
 - **Results** (snare F, every parameter fixed before scoring):
 
 | | edm-trap-electro | reggaeton-fuego-lento | dnb-energetic-breakbeat: the owner's 28 added snares found |
@@ -168,7 +168,7 @@ dnb-liquid-jungle, dubstep-edm-halftime, trance-goa-mantra and trance-party were
 **What the owner changed on the four new tracks:**
 - **trance-goa-mantra: off-pattern snares.** 18 of the 19 removed snares sit in slots the real snares never use, 15 of them in slots 0 and 1; 10 sit on a kick. Removed: attack +0.8 dB, 2.2% in 1.5–5 kHz; kept: +2.6 dB, 9%. Nothing added. The pattern break, the known mode.
 - **trance-party: kick doubles and off-beat 8ths, outside the pattern.** 105 of 156 snares removed. 59 sit on a kick, in the kick slots (0, 4, 8, 12); 39 of the rest sit on the off-beat 8ths (2, 6, 10, 14). 78 are off the human pattern. The real snares are in slots 4 and 12, in half the bars. The owner's note: "all hits outside of the standard pattern are false positives." Two known modes: kick doubles, and the pattern break.
-- **dubstep-edm-halftime: kick doubles, plus snares labelled hi-hat.** 34 of the 35 removed snares sit on a kick and all 35 on a hat, in slots 0, 2, 4 and 14. Of the 32 the owner added, 26 are in the snare's slot (10) and 30 sit on an ADTOF hi-hat. The owner's note: "snares were extremely unreliable." Two known modes at once.
+- **dubstep-edm-halftime: kick doubles, plus snares labelled hi-hat.** 34 of the 35 removed snares sit on a kick and all 35 on a hat, in slots 0, 2, 4 and 14. Of the 32 the owner added, 26 are in the snare's slot (10) and 30 sit on an ADTOF hi-hat. The owner's note: "snares we[re] extremely unreliable." Two known modes at once.
 - **dnb-liquid-jungle: a new mode, a false snare that keeps a pattern.** 45 of the 51 removed snares sit in slots 7 and 9, where ADTOF puts a snare in 41% and 39% of the bars. They have no attack (−0.6 dB; kept +1.5 dB), 1% in 1.5–5 kHz, no hat (3 of 51) and no kick (2), and ADTOF on the drum stem has 3 of them (kept: 100 of 143). It's a recurring non-drum sound, not a drum, and its slots are over the 35% cut, so the pattern break can't see it.
   - The 23 snares the owner added are all in slot 10: the ghost snare before the second snare (the owner's note: "slightly different and easy to miss"). At every one of them ADTOF had a kick and a hi-hat, and no snare.
 
@@ -198,8 +198,8 @@ Across the eight tracks, 337 of the 413 removed snares are off the human pattern
   - dubstep: ADTOF's real snare slot is in only 52% of the bars, because half its snares were labelled hi-hat.
   - trance-party: its top slot is in 73% of the bars, but the rule would flag 50% of its snares, against the 30% cap.
   - Without the cap, V1 lifts trance-party from 0.477 to 0.756 and changes nothing else in the 18. The cap is what the owner's note contradicts: here, half the snares are pattern breaks. That comes from one validation track, so it isn't adopted. Check it on the next review.
-- **The kick-coincidence test (V6) fails on the unseen tracks.** Its threshold is 5.5 times the lone kicks' 1.5–5 kHz share, the best value on the first four.
-  - It fixes techno-machine-drum (0.536 → 0.814) and dubstep (0.504 → 0.667), whose kick doubles sit at 2.3 and 1.2 times the lone kicks.
+- **The kick-coincidence test (V6) fails on the unseen tracks.** Its threshold is 5.5 times the lone kicks' 1.5–5 kHz share. On the first four, 5.5 gives the best mean snare F for stock plus the test; for V1 plus the test, 5.0 edges it (0.900 against 0.899; the sweep is `scripts/drum_label_stats.py --audio`, "kick_crack_sweep").
+  - It fixes dubstep (0.504 → 0.667), whose kick doubles sit at 1.2 times the lone kicks. Its techno-machine-drum gain (0.536 → 0.814, doubles at 2.3 times) is in-sample: that track is one of the four the threshold was fitted on.
   - It deletes 46 of trance-party's 51 real snares. Its claps sit on the kick with 2.0 times the lone kicks' share, the same as its doubles (1.9). It also removes real ghost snares on dnb-liquid-jungle, which sit on a kick.
   - It would change 72–85% of the snares on three unreviewed four-on-the-floor tracks.
   - A fixed band again fails on one track's snare sound.
@@ -209,12 +209,12 @@ Across the eight tracks, 337 of the 413 removed snares are off the human pattern
 
 **Kicks need no automatic correction.** Recall is 0.963–1.000. Precision is 0.86–0.94 on four tracks: trance-party 33 extra kicks, techno-machine-drum 22, dnb-energetic-breakbeat 13, reggaeton 5.
 - The same pattern break for kicks (slot share < 35%) finds 31 of trance-party's 33 extra kicks without a loss.
-- It also flags 28 real kicks on techno-machine-drum, so across the eight tracks only 38 of its 81 flags are wrong kicks.
+- It also flags 28 real kicks on techno-machine-drum, so across the eight tracks only 37 of its 79 flags are wrong kicks (`docs/drum_label_stats.json`, "kick_pattern_break"; `refine()` flags kicks only where the top kick slot is in at least 60% of the bars, which leaves dubstep out).
 - An off-beat kick is a target (blinky_time `CLAUDE.md`), so kick pattern breaks are flags only.
 
 ## Correcting the training corpus's labels (plan, 2026-11-30)
 
-**The training corpus** (blinky_time `docs/ML_STORAGE_LAYOUT.md`) is 6,093 mp3s in the Spark's object store, `datasets/blinky-corpus/audio/fma/`. They are the electronic subset of FMA-medium, 30 s clips (`ml-training/scripts/download_fma.py`): about 51 hours.
+**The training corpus** (blinky_time `docs/ML_STORAGE_LAYOUT.md`) is 6,093 mp3s in the Spark's object store, at `datasets/blinky-corpus/audio/<id>.mp3` (the store's `datasets/blinky-corpus/MANIFEST.json`; the storage doc's `audio/fma/` is out of date). They are the electronic subset of FMA-medium, 30 s clips (`ml-training/scripts/download_fma.py`): about 51 hours.
 - The archive also holds label sets for up to 6,111 tracks (`kick_weighted_drums`, `kick_weighted_clean`, `onsets_consensus`) and HT-Demucs stems for 6,752 (172 GB, also in the store as `datasets/blinky-stems/htdemucs/`).
 - Those labels came from the band-onset generator, which blinky_time#284 replaced with ADTOF; they are not training targets (`docs/ML_IMPROVEMENT_PLAN.md`).
 - ADTOF itself hasn't labelled the training corpus yet (blinky_time#324). So the refinement comes in with the move to ADTOF, not after it.
@@ -222,7 +222,7 @@ Across the eight tracks, 337 of the 413 removed snares are off the human pattern
 **The pipeline:**
 1. **Transcribe** every clip with the Spark's `transcribe` job (`"engine": "adtof"`, `"activations": true`), the job that made `edm/drums_adtof_act/`. Do the same on each clip's drum stem. The activations are about 30 KB a clip (30 s × 100 fps × 5 classes, float16), so about 180 MB for the corpus. `ml-training/scripts/adtof_labels.py` throws them away today.
 2. **Refine** from the activations alone, with numpy and no audio: the grid fit (`scripts/drum_suspect.py`'s `fit_grid`, from ADTOF's own kicks and snares), the stock picker, and V2 on gated clips.
-   - Move those functions from `scripts/adtof_post.py` into `blinky_scoring/` so blinky_time's ml-training imports one copy through its `corpus/` submodule, as blinky-server already does. The parity test (`tests/test_adtof_act.py`) stays here.
+   - Done: `blinky_scoring/adtof_refine.py` holds the picker, the grid, the gate, V1 and V2, and `refine()`. `scripts/adtof_post.py` and `scripts/drum_suspect.py` import it, and blinky_time's ml-training imports it through its `corpus/` submodule. `tests/test_adtof_refine.py` holds it to `adtof_post.py`'s V2 on all 18 tracks.
    - Bump `adtof_labels.GENERATOR` to version 2 and record the refinement and its parameters.
 3. **Record each change.** Every hit V2 adds or removes carries `{"rule": "V2", "slot", "slot_share", "threshold", "activation"}`. A file's other hits are ADTOF's.
 4. **Flag, don't change:**
@@ -235,21 +235,47 @@ Across the eight tracks, 337 of the 413 removed snares are off the human pattern
 
    Each flag is a per-hit field. Training can ignore it, or mask a ±50 ms window around the hit out of the loss.
 
-**What's automatic:** V2 alone, on gated clips. It is never below stock on any of the eight complete tracks and has the best mean of the variants that aren't (snare F 0.714 → 0.782). It also recovers misses: 13 of dnb-energetic-breakbeat's 29 added snares and 7 of dnb-liquid-jungle's 23.
+**What's automatic:** V2 alone, on gated clips. It is never below stock on any of the eight complete tracks (mean snare F 0.714 → 0.782). The evidence is weaker than "eight out of eight":
+- On trap and reggaeton it isn't held out: V2's gate counts snares under the 35% cut, and that cut came from those two tracks.
+- On dubstep and trance-party the gate refuses, so V2 is stock by construction, a tie it can't lose. On techno-machine-drum the gain is +0.007.
+- The held-out gains are dnb-energetic-breakbeat +0.16, dnb-liquid-jungle +0.11 and trance-goa-mantra +0.09. It also recovers misses: 13 of dnb-energetic-breakbeat's 29 added snares and 7 of dnb-liquid-jungle's 23.
 - It fails this page's adoption rule (beat V1 on every track) and the 30% guard on afrobeat. So on edm/ the human labels stay the truth, and afrobeat is the next track to review.
-- V1 has the better first four, but costs techno-machine-drum 0.045. A rule that can lose to stock doesn't run unreviewed on 6,093 clips.
+- V1 doesn't beat it on the first four either (mean 0.834 against 0.847; V1 wins only reggaeton), and V1 costs techno-machine-drum 0.045. A rule that can lose to stock doesn't run unreviewed on 6,093 clips.
 
-**30 s clips are much shorter than edm/'s excerpts:** 15–22 bars at 120–175 BPM, against edm/'s 53–126. Before the corpus run, cut each edm/ track into 30 s windows and check, without labels, that the gate's verdict and V2's changes match the full track's. If the gate flips on short windows, require a minimum bar count, set from that check.
+**30 s clips are much shorter than edm/'s excerpts:** 15–22 bars at 120–175 BPM, against 49–120 bars with a kick or snare on an edm/ track. The check is below ("On 30 s clips").
 
 **Measuring that the refined labels are better:**
 1. **On the labels:** leave-one-track-out over the complete tracks. A rule with a fitted parameter is fitted on seven and scored on the eighth, every way round.
    - Adopt only if it is never below stock on any held-out track, its mean snare F is above stock's, kicks are unchanged, and it beats V1 wherever V1 is on.
    - No unreviewed edm/ track should change by more than 30%. One that does goes to review, not into the rule.
-   - None of V2's parameters came from the labels, so its scores above are already held out.
+   - V2 has nothing fitted to labels except the 35% cut its gate shares with V1 (from trap and reggaeton), so its scores on the other six tracks are held out.
 2. **On the training corpus:** the share of snares each rule changes, per clip and in total, next to the eight reviews' 19–97%. Inspect any clip in the top 1%.
 3. **On the model:** train the same config three ways: stock ADTOF, V2, and V2 with the flagged hits masked. Compare them on the complete edm/ tracks through blinky-firmware's host tracker harness (the gate in blinky_time `docs/ML_IMPROVEMENT_PLAN.md`). Label F is necessary; only this shows the refinement helps a detector.
 
 **Next reviews:** afrobeat-feelgood-groove (V2 would change 42%). Then one of techno-minimal-01, techno-minimal-emotion and trance-infected-vibes: the kick test would change 72–85% of their snares, so a review shows whether ADTOF doubles the kick there. The pre-registered checks: V7 as it stands, and V1 without the 30% cap.
+
+## On 30 s clips (2026-12-01)
+
+Training decodes each FMA clip whole and chunks it (blinky_time `ml-training/scripts/prepare_dataset.py`), so `refine()` runs once per 30 s clip, on 15–22 bars. `python scripts/adtof_clip_check.py` cuts each edm/ track's stored activations into consecutive 30 s windows (68 clips) and runs `refine()` on each alone, against the full-track run in the same 30 s. Numbers: `docs/adtof_clip_check.json`.
+
+- **The gate agrees with the full track's on 51 of 68 clips.**
+  - 13 clips of gated tracks fail it. 7 have no dominant slot in that 30 s (an intro or a breakdown: the top slot in under 60% of the bars). 6 hit the 30% cap, where false snares bunch up.
+  - 4 clips of ungated tracks pass it (breakbeat-drive, techno-minimal-emotion twice, trance-party).
+- **The tempo fits within 0.5% on 62 clips.** The other 6 lock to 3/2 or 2/3 of it (amapiano-vibez, techno-deep-ambience, techno-minimal-emotion).
+- **Stock picking is unchanged at the clip edges:** at least 97.7% of the full track's picks in every clip.
+- **Where both runs gate, V2 decides 96.8% of the candidate snares the same way;** 90.4% over all clips.
+- **Snare F on the complete tracks,** pooled over their 26 clips: stock 0.747, full-track V2 0.823, per-clip V2 0.791. Clips keep 58% of the gain.
+  - Per clip, V2 is at or above stock on six of the eight tracks. It is below on techno-machine-drum (0.554 against 0.561: 2 of its 49 real snares dropped) and reggaeton (0.869 against 0.871). trance-party gains (0.500 → 0.555) from its one clip whose gate passes.
+  - With clips every 15 s (125, overlapping), the pooled numbers are the same (0.743, 0.823, 0.791) and reggaeton gains (0.878 → 0.910).
+- **A grid-confidence guard doesn't help.** It would switch V2 off on clips whose grid puts under 85% of the hits within 12 ms, a cut set without labels from where a clip's tempo disagrees with its track's. On the 125 overlapping clips it switches V2 off on 9 more, removes reggaeton's gain and leaves techno-machine-drum as it was: pooled 0.789 against 0.791. Not adopted.
+- **So V2 runs per clip as it is.** What 30 s costs is gain: about a quarter of the clips fail a gate their full track would pass. Its harm is at most 2 real snares in 49, on one track.
+- Slicing activations stands in for running ADTOF on the clip itself. Its recurrent context at a clip's edges differs; the pilot run checks that.
+
+**Decoding.** ADTOF (adtof-pytorch's `load_audio_for_model`) and training prep both decode with `librosa.load`, which reads mp3 through libsndfile (mpg123).
+- The training clips' headers carry an `Info` tag written by ffmpeg with an encoder delay of 0. The edm/ mp3s have no tag.
+- On three training clips and three edm/ tracks, libsndfile 1.2.2 and ffmpeg 7.1 decode the same number of samples with zero lag. So no encoder-delay offset shows between decoders on these files.
+- The reviewer's labels sit a signed median of −1.3 to +3.4 ms from ADTOF on every complete track, not the ~25 ms an untrimmed encoder delay would give.
+- These are the test box's library versions. The training run labels in the same Spark image that prepares the features, so ADTOF and the mel frames see the same decode.
 
 ## What to do with it
 

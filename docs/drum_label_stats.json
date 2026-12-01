@@ -1,0 +1,636 @@
+{
+ "parity": {
+  "afrobeat-feelgood-groove": {
+   "kick": {
+    "matched_10ms": 254,
+    "drums_adtof": 254,
+    "repicked": 254
+   },
+   "snare": {
+    "matched_10ms": 278,
+    "drums_adtof": 278,
+    "repicked": 278
+   }
+  },
+  "amapiano-vibez": {
+   "kick": {
+    "matched_10ms": 323,
+    "drums_adtof": 324,
+    "repicked": 323
+   },
+   "snare": {
+    "matched_10ms": 588,
+    "drums_adtof": 588,
+    "repicked": 588
+   }
+  },
+  "breakbeat-background": {
+   "kick": {
+    "matched_10ms": 127,
+    "drums_adtof": 127,
+    "repicked": 127
+   },
+   "snare": {
+    "matched_10ms": 195,
+    "drums_adtof": 195,
+    "repicked": 195
+   }
+  },
+  "breakbeat-drive": {
+   "kick": {
+    "matched_10ms": 131,
+    "drums_adtof": 131,
+    "repicked": 131
+   },
+   "snare": {
+    "matched_10ms": 102,
+    "drums_adtof": 102,
+    "repicked": 102
+   }
+  },
+  "dnb-energetic-breakbeat": {
+   "kick": {
+    "matched_10ms": 184,
+    "drums_adtof": 184,
+    "repicked": 184
+   },
+   "snare": {
+    "matched_10ms": 166,
+    "drums_adtof": 166,
+    "repicked": 166
+   }
+  },
+  "dnb-liquid-jungle": {
+   "kick": {
+    "matched_10ms": 118,
+    "drums_adtof": 118,
+    "repicked": 118
+   },
+   "snare": {
+    "matched_10ms": 194,
+    "drums_adtof": 194,
+    "repicked": 194
+   }
+  },
+  "dubstep-edm-halftime": {
+   "kick": {
+    "matched_10ms": 144,
+    "drums_adtof": 144,
+    "repicked": 144
+   },
+   "snare": {
+    "matched_10ms": 69,
+    "drums_adtof": 69,
+    "repicked": 69
+   }
+  },
+  "edm-trap-electro": {
+   "kick": {
+    "matched_10ms": 185,
+    "drums_adtof": 185,
+    "repicked": 185
+   },
+   "snare": {
+    "matched_10ms": 248,
+    "drums_adtof": 248,
+    "repicked": 248
+   }
+  },
+  "garage-uk-2step": {
+   "kick": {
+    "matched_10ms": 232,
+    "drums_adtof": 232,
+    "repicked": 232
+   },
+   "snare": {
+    "matched_10ms": 178,
+    "drums_adtof": 178,
+    "repicked": 178
+   }
+  },
+  "reggaeton-fuego-lento": {
+   "kick": {
+    "matched_10ms": 82,
+    "drums_adtof": 82,
+    "repicked": 82
+   },
+   "snare": {
+    "matched_10ms": 88,
+    "drums_adtof": 88,
+    "repicked": 88
+   }
+  },
+  "techno-deep-ambience": {
+   "kick": {
+    "matched_10ms": 213,
+    "drums_adtof": 213,
+    "repicked": 213
+   },
+   "snare": {
+    "matched_10ms": 86,
+    "drums_adtof": 86,
+    "repicked": 86
+   }
+  },
+  "techno-dub-groove": {
+   "kick": {
+    "matched_10ms": 240,
+    "drums_adtof": 240,
+    "repicked": 240
+   },
+   "snare": {
+    "matched_10ms": 52,
+    "drums_adtof": 52,
+    "repicked": 52
+   }
+  },
+  "techno-machine-drum": {
+   "kick": {
+    "matched_10ms": 249,
+    "drums_adtof": 249,
+    "repicked": 249
+   },
+   "snare": {
+    "matched_10ms": 130,
+    "drums_adtof": 130,
+    "repicked": 130
+   }
+  },
+  "techno-minimal-01": {
+   "kick": {
+    "matched_10ms": 403,
+    "drums_adtof": 403,
+    "repicked": 403
+   },
+   "snare": {
+    "matched_10ms": 254,
+    "drums_adtof": 254,
+    "repicked": 254
+   }
+  },
+  "techno-minimal-emotion": {
+   "kick": {
+    "matched_10ms": 436,
+    "drums_adtof": 436,
+    "repicked": 436
+   },
+   "snare": {
+    "matched_10ms": 112,
+    "drums_adtof": 112,
+    "repicked": 112
+   }
+  },
+  "trance-goa-mantra": {
+   "kick": {
+    "matched_10ms": 220,
+    "drums_adtof": 220,
+    "repicked": 220
+   },
+   "snare": {
+    "matched_10ms": 99,
+    "drums_adtof": 99,
+    "repicked": 99
+   }
+  },
+  "trance-infected-vibes": {
+   "kick": {
+    "matched_10ms": 213,
+    "drums_adtof": 213,
+    "repicked": 213
+   },
+   "snare": {
+    "matched_10ms": 201,
+    "drums_adtof": 201,
+    "repicked": 201
+   }
+  },
+  "trance-party": {
+   "kick": {
+    "matched_10ms": 234,
+    "drums_adtof": 234,
+    "repicked": 234
+   },
+   "snare": {
+    "matched_10ms": 156,
+    "drums_adtof": 156,
+    "repicked": 157
+   }
+  }
+ },
+ "timing": {
+  "per_track": {
+   "afrobeat-feelgood-groove": {
+    "kind": "unreviewed",
+    "kept": 532,
+    "median_ms": 3.0,
+    "over_10ms": 31,
+    "over_20ms": 0
+   },
+   "amapiano-vibez": {
+    "kind": "unreviewed",
+    "kept": 912,
+    "median_ms": 4.4,
+    "over_10ms": 45,
+    "over_20ms": 0
+   },
+   "breakbeat-background": {
+    "kind": "unreviewed",
+    "kept": 322,
+    "median_ms": 3.2,
+    "over_10ms": 16,
+    "over_20ms": 0
+   },
+   "breakbeat-drive": {
+    "kind": "unreviewed",
+    "kept": 233,
+    "median_ms": 3.2,
+    "over_10ms": 3,
+    "over_20ms": 0
+   },
+   "dnb-energetic-breakbeat": {
+    "kind": "complete",
+    "kept": 297,
+    "median_ms": 2.4,
+    "over_10ms": 2,
+    "over_20ms": 0
+   },
+   "dnb-liquid-jungle": {
+    "kind": "complete",
+    "kept": 261,
+    "median_ms": 4.5,
+    "over_10ms": 35,
+    "over_20ms": 0
+   },
+   "dubstep-edm-halftime": {
+    "kind": "complete",
+    "kept": 177,
+    "median_ms": 2.5,
+    "over_10ms": 4,
+    "over_20ms": 0
+   },
+   "edm-trap-electro": {
+    "kind": "complete",
+    "kept": 371,
+    "median_ms": 3.0,
+    "over_10ms": 8,
+    "over_20ms": 0
+   },
+   "garage-uk-2step": {
+    "kind": "unreviewed",
+    "kept": 410,
+    "median_ms": 3.3,
+    "over_10ms": 23,
+    "over_20ms": 0
+   },
+   "reggaeton-fuego-lento": {
+    "kind": "complete",
+    "kept": 145,
+    "median_ms": 3.4,
+    "over_10ms": 8,
+    "over_20ms": 0
+   },
+   "techno-deep-ambience": {
+    "kind": "unreviewed",
+    "kept": 299,
+    "median_ms": 3.4,
+    "over_10ms": 5,
+    "over_20ms": 0
+   },
+   "techno-dub-groove": {
+    "kind": "unreviewed",
+    "kept": 292,
+    "median_ms": 3.3,
+    "over_10ms": 7,
+    "over_20ms": 0
+   },
+   "techno-machine-drum": {
+    "kind": "complete",
+    "kept": 275,
+    "median_ms": 3.6,
+    "over_10ms": 22,
+    "over_20ms": 0
+   },
+   "techno-minimal-01": {
+    "kind": "unreviewed",
+    "kept": 657,
+    "median_ms": 2.3,
+    "over_10ms": 1,
+    "over_20ms": 0
+   },
+   "techno-minimal-emotion": {
+    "kind": "unreviewed",
+    "kept": 548,
+    "median_ms": 3.3,
+    "over_10ms": 27,
+    "over_20ms": 0
+   },
+   "trance-goa-mantra": {
+    "kind": "complete",
+    "kept": 300,
+    "median_ms": 2.4,
+    "over_10ms": 0,
+    "over_20ms": 0
+   },
+   "trance-infected-vibes": {
+    "kind": "unreviewed",
+    "kept": 414,
+    "median_ms": 2.3,
+    "over_10ms": 2,
+    "over_20ms": 0
+   },
+   "trance-party": {
+    "kind": "complete",
+    "kept": 252,
+    "median_ms": 2.4,
+    "over_10ms": 0,
+    "over_20ms": 0
+   }
+  },
+  "summary": {
+   "complete": {
+    "kept": 2078,
+    "over_10ms_share": 0.038,
+    "over_20ms": 0,
+    "median_ms_range": [
+     2.4,
+     4.5
+    ]
+   },
+   "unreviewed": {
+    "kept": 4619,
+    "over_10ms_share": 0.0346,
+    "over_20ms": 0,
+    "median_ms_range": [
+     2.3,
+     4.4
+    ]
+   }
+  }
+ },
+ "kick_pattern_break": {
+  "per_track": {
+   "dnb-energetic-breakbeat": {
+    "flagged": 3,
+    "removed_by_owner": 3,
+    "owner_removed_kicks": 13
+   },
+   "dnb-liquid-jungle": {
+    "flagged": 6,
+    "removed_by_owner": 0,
+    "owner_removed_kicks": 0
+   },
+   "dubstep-edm-halftime": {
+    "flagged": 0,
+    "removed_by_owner": 0,
+    "owner_removed_kicks": 1
+   },
+   "edm-trap-electro": {
+    "flagged": 7,
+    "removed_by_owner": 0,
+    "owner_removed_kicks": 1
+   },
+   "reggaeton-fuego-lento": {
+    "flagged": 0,
+    "removed_by_owner": 0,
+    "owner_removed_kicks": 5
+   },
+   "techno-machine-drum": {
+    "flagged": 31,
+    "removed_by_owner": 3,
+    "owner_removed_kicks": 22
+   },
+   "trance-goa-mantra": {
+    "flagged": 1,
+    "removed_by_owner": 0,
+    "owner_removed_kicks": 0
+   },
+   "trance-party": {
+    "flagged": 31,
+    "removed_by_owner": 31,
+    "owner_removed_kicks": 33
+   }
+  },
+  "total": {
+   "flagged": 79,
+   "removed_by_owner": 37
+  }
+ },
+ "kick_crack_sweep": {
+  "tracks": [
+   "edm-trap-electro",
+   "reggaeton-fuego-lento",
+   "dnb-energetic-breakbeat",
+   "techno-machine-drum"
+  ],
+  "sweep": [
+   {
+    "x": 1.5,
+    "v0_test_mean_f": 0.7603,
+    "v1_test_mean_f": 0.8343,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.536
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.491
+    ]
+   },
+   {
+    "x": 2.0,
+    "v0_test_mean_f": 0.7735,
+    "v1_test_mean_f": 0.847,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.589
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.542
+    ]
+   },
+   {
+    "x": 2.5,
+    "v0_test_mean_f": 0.7965,
+    "v1_test_mean_f": 0.8692,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.681
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.631
+    ]
+   },
+   {
+    "x": 3.0,
+    "v0_test_mean_f": 0.8113,
+    "v1_test_mean_f": 0.8838,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.74
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.689
+    ]
+   },
+   {
+    "x": 3.5,
+    "v0_test_mean_f": 0.8157,
+    "v1_test_mean_f": 0.8882,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.758
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.707
+    ]
+   },
+   {
+    "x": 4.0,
+    "v0_test_mean_f": 0.8204,
+    "v1_test_mean_f": 0.8929,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.777
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.726
+    ]
+   },
+   {
+    "x": 4.5,
+    "v0_test_mean_f": 0.8254,
+    "v1_test_mean_f": 0.8979,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.797
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.745
+    ]
+   },
+   {
+    "x": 5.0,
+    "v0_test_mean_f": 0.828,
+    "v1_test_mean_f": 0.9002,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.807
+    ],
+    "v1_test_f": [
+     0.971,
+     0.978,
+     0.897,
+     0.755
+    ]
+   },
+   {
+    "x": 5.5,
+    "v0_test_mean_f": 0.8298,
+    "v1_test_mean_f": 0.8993,
+    "v0_test_f": [
+     0.848,
+     0.872,
+     0.785,
+     0.814
+    ],
+    "v1_test_f": [
+     0.96,
+     0.978,
+     0.897,
+     0.762
+    ]
+   },
+   {
+    "x": 6.0,
+    "v0_test_mean_f": 0.8263,
+    "v1_test_mean_f": 0.896,
+    "v0_test_f": [
+     0.838,
+     0.872,
+     0.785,
+     0.811
+    ],
+    "v1_test_f": [
+     0.952,
+     0.978,
+     0.897,
+     0.757
+    ]
+   },
+   {
+    "x": 7.0,
+    "v0_test_mean_f": 0.8241,
+    "v1_test_mean_f": 0.8907,
+    "v0_test_f": [
+     0.821,
+     0.872,
+     0.785,
+     0.818
+    ],
+    "v1_test_f": [
+     0.923,
+     0.978,
+     0.897,
+     0.765
+    ]
+   },
+   {
+    "x": 8.0,
+    "v0_test_mean_f": 0.8185,
+    "v1_test_mean_f": 0.885,
+    "v0_test_f": [
+     0.791,
+     0.872,
+     0.785,
+     0.826
+    ],
+    "v1_test_f": [
+     0.893,
+     0.978,
+     0.897,
+     0.772
+    ]
+   }
+  ],
+  "arg_max": {
+   "v0_test_mean_f": 5.5,
+   "v1_test_mean_f": 5.0
+  }
+ }
+}

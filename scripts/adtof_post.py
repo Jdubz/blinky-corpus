@@ -45,73 +45,19 @@ from pathlib import Path
 
 import numpy as np
 
-FPS = 100
-THR = [0.22, 0.24, 0.32, 0.22, 0.30]  # kick, snare, tom, hihat, cymbal (adtof_pytorch FRAME_RNN_THRESHOLDS)
-KICK, SNARE = 0, 1
-TOL = 0.050
-OFF = 0.35
-TOP_MIN, MAX_FLAG = 0.60, 0.30
-W_BARS = 16
-THR_LO, THR_HI = 0.12, 0.60
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# The picker, the grid, the gate, V1 and V2 are blinky_scoring's: one copy for this script, the suspect
+# map and blinky_time's training labels.
+from blinky_scoring.adtof_refine import (  # noqa: E402,F401  (names re-exported for the tests)
+    FPS, KICK, SNARE, THR, TOL, changed, gate, hard_rule, match, near_any, pick, prf, proc_curve,
+    local_shares, slot_of, slot_shares, stock, v2_threshold,
+)
+
 COMMON = 0.50      # V4: additions only where the slot's local share is at least this
 GHOST_WIN_S = 0.30  # V5: a no-attack snare peak this close before another is the same hit
 KICK_CO = 0.030     # V1k, V6: a snare this close to a kick co-fires with it
 LONE_KICK = 0.050   # V6: a lone kick has no snare this close
 KICK_CRACK_X = 5.5  # V6: arg max of mean snare F on the first four complete reviews over 1.5-8
-
-
-def proc_curve(act: np.ndarray) -> np.ndarray:
-    """adtof_pytorch NotePeakPickingProcessor: act minus its moving average (10 frames before, 1 after)."""
-    pre, post = 10, 1
-    k = np.ones(pre + 1 + post, np.float32) / (pre + 1 + post)
-    ma = np.convolve(np.pad(act, (pre, post), mode="edge"), k, mode="valid").astype(np.float32)
-    return np.maximum(0.0, act - ma)
-
-
-def pick(proc: np.ndarray, thr: np.ndarray | float) -> list[int]:
-    """Peaks: local max over [-2, +1] frames, at least thr (per frame allowed), groups within 2 frames merged."""
-    n = len(proc)
-    padded = np.pad(proc, (2, 1), mode="edge")
-    wmax = np.max(np.stack([padded[k:k + n] for k in range(4)]), axis=0)
-    t = np.broadcast_to(np.asarray(thr, np.float32), proc.shape)
-    idx = np.where((proc >= wmax) & (proc >= t))[0]
-    kept, group = [], []
-    for i in idx:
-        if group and i - group[-1] > 2:
-            kept.append(max(group, key=lambda j: proc[j]))
-            group = []
-        group.append(int(i))
-    if group:
-        kept.append(max(group, key=lambda j: proc[j]))
-    return kept
-
-
-def match(ref: np.ndarray, est: np.ndarray, tol: float = TOL) -> int:
-    """One-to-one matches within tol (greedy in time order is optimal on a line)."""
-    est, n, j = np.sort(est), 0, 0
-    used = np.zeros(len(est), bool)
-    for r in np.sort(ref):
-        while j < len(est) and est[j] < r - tol:
-            j += 1
-        k = j
-        while k < len(est) and est[k] <= r + tol:
-            if not used[k]:
-                used[k] = True
-                n += 1
-                break
-            k += 1
-    return n
-
-
-def prf(ref: np.ndarray, est: np.ndarray) -> tuple[float, float, float]:
-    m = match(ref, est)
-    p, r = m / max(1, len(est)), m / max(1, len(ref))
-    return p, r, (2 * p * r / (p + r) if p + r else 0.0)
-
-
-def slot_of(t, origin, step):
-    k = np.round((np.asarray(t) - origin) / step).astype(int)
-    return k % 16, k // 16
 
 
 def ghost_merge(v2: np.ndarray, f, att_thr: float | None, window_s: float, gated: bool) -> np.ndarray:
@@ -143,45 +89,6 @@ def load_act(path: Path) -> np.ndarray:
     return z["act"].astype(np.float32)
 
 
-def stock(act: np.ndarray) -> dict[int, np.ndarray]:
-    """V0: ADTOF's own picks (times in s) for every class."""
-    return {c: np.array(pick(proc_curve(act[:, c]), THR[c])) / FPS for c in range(5)}
-
-
-def slot_shares(snares: np.ndarray, kicks: np.ndarray, origin: float, step: float):
-    """Each 16th slot's share of the bars (with any kick or snare) that have a snare there."""
-    sl_k, bar_k = slot_of(kicks, origin, step)
-    sl_s, bar_s = slot_of(snares, origin, step)
-    bars = sorted(set(bar_k) | set(bar_s))
-    occ: dict[int, set[int]] = {}
-    for s, b in zip(sl_s, bar_s):
-        occ.setdefault(b, set()).add(int(s))
-    share = np.array([sum(1 for b in bars if s in occ.get(b, ())) for s in range(16)]) / max(1, len(bars))
-    return share, sl_s, bars, occ
-
-
-def gate(share: np.ndarray, sl_s: np.ndarray) -> bool:
-    """One dominant snare pattern: the top slot in >= TOP_MIN of the bars, at most MAX_FLAG flagged."""
-    n_off = sum(1 for s in sl_s if share[s] < OFF)
-    return bool(len(sl_s) and share.max() >= TOP_MIN and n_off / len(sl_s) <= MAX_FLAG)
-
-
-def hard_rule(snares: np.ndarray, kicks: np.ndarray, origin: float, step: float,
-              gate_from: np.ndarray | None = None) -> tuple[np.ndarray, bool]:
-    """V1: drop snares in slots used in < OFF of the bars, on a gated track. gate_from: read the gate
-    from these snares instead (V1k)."""
-    share, sl_s, _, _ = slot_shares(snares, kicks, origin, step)
-    g_share, g_sl = (share, sl_s) if gate_from is None else slot_shares(gate_from, kicks, origin, step)[:2]
-    gated = gate(g_share, g_sl)
-    if not gated or not len(snares):
-        return snares, gated
-    return snares[np.array([share[s] >= OFF for s in sl_s], bool)], gated
-
-
-def near_any(ref: np.ndarray, t: float, tol: float) -> bool:
-    return bool(len(ref)) and float(np.min(np.abs(ref - t))) <= tol
-
-
 def kick_doubles(snares: np.ndarray, kicks: np.ndarray, crack) -> np.ndarray:
     """V6's test: a mask of the snares that co-fire with a kick and carry under KICK_CRACK_X times the
     1.5-5 kHz share of the track's lone kicks. crack(t) is that share 60 ms after t (None at the end).
@@ -197,12 +104,6 @@ def kick_doubles(snares: np.ndarray, kicks: np.ndarray, crack) -> np.ndarray:
     return np.array(out, bool)
 
 
-def changed(v0: np.ndarray, v: np.ndarray) -> float:
-    """The share of V0's snares a variant removed or added (one-to-one within TOL)."""
-    m = match(v0, v)
-    return (len(v0) - m + len(v) - m) / max(1, len(v0))
-
-
 def track_variants(edm: Path, stem: str, feats=None, crack=None) -> dict:
     """Every variant's snares (s) for one track, V0's kicks, the gate and V0's slot shares. feats: the
     suspect map's features (V3, V5); crack: t -> 1.5-5 kHz share (V6). Without them those are None."""
@@ -213,29 +114,12 @@ def track_variants(edm: Path, stem: str, feats=None, crack=None) -> dict:
     g = json.loads((edm / "drums_suspect" / f"{stem}.json").read_text())["grid"]
     step, origin = g["beat_s"] / 4, g["origin_s"]
     share, sl_s, bars, occ = slot_shares(v0[SNARE], v0[KICK], origin, step)
-    nb = len(bars)
     gated = gate(share, sl_s)
     v1, _ = hard_rule(v0[SNARE], v0[KICK], origin, step)
 
     # V2: a per-frame snare threshold from the slot's local share (V0, +-16 bars), as prior odds
     n = len(procs[SNARE])
-    thr = np.full(n, THR[SNARE], np.float32)
-    share_local: dict[int, np.ndarray] = {}
-    if gated:
-        fr_t = np.arange(n) / FPS
-        fsl, fbar = slot_of(fr_t, origin, step)
-        for b in set(fbar.tolist()):
-            lo, hi = b - W_BARS, b + W_BARS
-            win = [x for x in bars if lo <= x <= hi]
-            if len(win) < 4:
-                share_local[b] = share
-            else:
-                share_local[b] = np.array([sum(1 for x in win if s in occ.get(x, ())) for s in range(16)]) / len(win)
-        for i in range(n):
-            p = (share_local[fbar[i]][fsl[i]] * nb + 0.5) / (nb + 1)  # smoothed, never 0 or 1
-            p = min(max(p, 1e-3), 1 - 1e-3)
-            odds = (1 - p) / p  # against a 50% slot (odds 1)
-            thr[i] = min(max(THR[SNARE] * odds, THR_LO), THR_HI)
+    thr = v2_threshold(n, v0[KICK], v0[SNARE], origin, step) if gated else np.full(n, THR[SNARE], np.float32)
     v2 = np.array(pick(procs[SNARE], thr)) / FPS
 
     # V3: ghost merge on V2 (attack from the suspect features, threshold = the map's own)
@@ -244,6 +128,7 @@ def track_variants(edm: Path, stem: str, feats=None, crack=None) -> dict:
     # V4: V1's removals, plus V2's additions only in common slots
     v4 = v1
     if gated:
+        share_local = local_shares(set(slot_of(v2, origin, step)[1].tolist()), bars, occ, share)
         add = []
         for t in v2:
             if len(v0[SNARE]) and np.min(np.abs(v0[SNARE] - t)) <= TOL:
