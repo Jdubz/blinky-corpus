@@ -298,6 +298,8 @@ blinky_time's `ml-training/adtof_corpus_job.py` runs as Spark `gpu_task` batches
 
 **The full run** launched the same day as 16 batches, one per two-digit id prefix (121–582 clips each), at priority 0. They are idempotent and resumable (blinky_time `ml-training/scripts/adtof_corpus_submit.py status`). In the first batch (121 clips: 57 s, of which 20 s labelling), 43 clips had too few kicks and snares for a grid and keep ADTOF's labels. Picker parity was exact again.
 
+**The full run finished 2026-12-01: all 6,093 clips are labelled.** Twelve prefixes ran with their drum stems. Four (07, 09, 11, 13) failed staging every time, on the same objects: 7 drum-stem files in the object store list their size but return no bytes, even for a 1 KB range read (`htdemucs/070967/other.wav`, `073124/other.wav`, `073340/bass.wav`, `097910/drums.wav`, `112768/drums.wav`, `116342/other.wav`, `131190/bass.wav`). Those four prefixes were relabelled from the mix alone: their labels and V2 are the same as with stems, but they carry no "snare the stem run lacks" flags. The unreadable stems are an object-store integrity problem to fix (re-separate those 7 clips, and check the store), not a labelling one.
+
 ## What to do with it
 
 - **The suspect map** flags pattern-break snares (done, schema 3, above). Still to add: snares with no attack, the ghost peak, snares the stem run lacks (V7: the kick doubles and dnb-liquid-jungle's patterned false snares), and kick pattern breaks.
