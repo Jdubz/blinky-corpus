@@ -15,16 +15,25 @@ The data below agrees with all four.
 
 ## Tracks reviewed so far
 
-Two complete tracks, 2026-11-29: `edm-trap-electro` (139 BPM) and `reggaeton-fuego-lento` (92 BPM, gridded at 184); two more on 2026-11-30 (dnb-energetic-breakbeat, techno-machine-drum: the validation below). Matching is within ±50 ms.
+Eight complete tracks. `edm-trap-electro` (139 BPM) and `reggaeton-fuego-lento` (92 BPM, gridded at 184), 2026-11-29; `dnb-energetic-breakbeat` and `techno-machine-drum`, 2026-11-30; `dnb-liquid-jungle`, `dubstep-edm-halftime`, `trance-goa-mantra` and `trance-party`, reviewed after every variant below up to V5 was fixed, so they are the unseen set ("Eight complete reviews" below). Matching is within ±50 ms.
 
 | | kicks: precision / recall | snares: precision / recall | snares removed / added |
 |---|---|---|---|
 | edm-trap-electro | 0.995 / 0.979 | **0.754** / 0.969 | 61 / 6 |
-| reggaeton-fuego-lento | 0.939 / 0.951 | **0.773** / 1.000 | 20 / 0 |
+| reggaeton-fuego-lento | 0.939 / 0.963 | **0.773** / 1.000 | 20 / 0 |
+| dnb-energetic-breakbeat | 0.929 / 1.000 | 0.759 / **0.813** | 40 / 29 |
+| techno-machine-drum | 0.912 / 1.000 | **0.369** / 0.980 | 82 / 1 |
+| dnb-liquid-jungle | 1.000 / 1.000 | 0.737 / 0.861 | 51 / 23 |
+| dubstep-edm-halftime | 0.993 / 1.000 | **0.493** / **0.515** | 35 / 32 |
+| trance-goa-mantra | 1.000 / 1.000 | 0.808 / 1.000 | 19 / 0 |
+| trance-party | 0.859 / 0.995 | **0.327** / 0.895 | 105 / 6 |
 
-- **ADTOF's kicks are close to right; its snares have too many hits.** The reviewers deleted far more than they added.
-- **No kept hit was moved:** the median move was 0 ms. Either ADTOF's timing is right or timing isn't being reviewed yet. Worth a look on the next track.
-- **ADTOF on the drum stem is worse on snares** (`drums_adtof_stem/`): precision 0.606 and 0.716. It flags most of the same false snares (51 of 61, 17 of 20) and adds more. Keep the mix-level run as the seed.
+- **ADTOF's kicks are close to right; its snares have too many hits.** Kick recall is at least 0.963 everywhere. The reviewers deleted 413 snares and added 97.
+- **Timing isn't something the reviews correct.** On 2026-11-30 the reviewer re-snapped every track to the grid and then the strongest 150 Hz–5 kHz attack within 15 ms (blinky_time `labels-service/README.md`).
+  - Kept hits sit a median 2.4–4.5 ms from ADTOF on the complete tracks, and 2.3–4.5 ms on the ten nobody has reviewed.
+  - Hits more than 10 ms from ADTOF: 3.8% on complete tracks, 3.5% on unreviewed ones. None anywhere is more than 20 ms away.
+  - So ADTOF's placement holds to within its 10 ms frame, and any move the owner made is too small to tell apart from the snap.
+- **ADTOF on the drum stem** (`drums_adtof_stem/`) has better snares than the mix on 5 of the 8 tracks: dubstep 0.830 F against 0.504, trance-party 0.681 against 0.479, techno-machine-drum 0.686 against 0.536. It is worse on the trap, reggaeton and goa tracks (0.752 against 0.848 on trap), and its kicks are worse (techno-machine-drum precision 0.66, reggaeton recall 0.81). Neither run is the better seed on its own; V7 below uses the stem to confirm the mix.
 
 ## Two failure modes
 
@@ -113,7 +122,7 @@ What fits our setup, ranked:
 | V2 per-slot threshold | **0.974** | 0.924 | **13/28** |
 | V3 V2 + ghost merge | 0.974 | 0.924 | 13/28 |
 
-- **Not adopted:** V2 and V3 fail the rule set beforehand (beat V1 on every complete track). Kicks are untouched (trap 0.987, reggaeton 0.945). No unreviewed track changes by more than 30% (afrobeat 29%, the most).
+- **Not adopted:** V2 and V3 fail the rule set beforehand (beat V1 on every complete track). Kicks are untouched (trap 0.987, reggaeton 0.945). No unreviewed track's snare count changes by more than 30% (afrobeat 29%, the most). Counting removals and additions separately, as `adtof_post.py`'s `changed` now does, V2 changes afrobeat's snares by 42%.
 - **What V2 shows:**
   - The per-slot threshold recovers real misses: 13 of the 28 snares ADTOF missed on dnb, which no deleting rule can find.
   - On reggaeton it keeps most of the ghost snares. Their slot (31% of bars) is common enough that the odds-scaled threshold, capped at 0.6, still lets their strong double peaks through. The hard rule drops them.
@@ -150,20 +159,109 @@ What fits our setup, ranked:
   - filter-sweep false snares, plus real snares labelled hi-hat (dnb);
   - kicks double-labelled as snares (techno-machine-drum).
 
-  The pattern break catches the first three. The fourth needs a kick-coincidence test against the track's own kick spectrum.
+  The pattern break catches the first three. The fourth needs a kick-coincidence test against the track's own kick spectrum (tried below, V6: it fails on trance-party).
 
-**At corpus scale without review:** only the ghost merge and the gated per-slot threshold are safe to apply automatically, and each changed hit records why. Everything else flags.
+## Eight complete reviews (2026-11-30)
+
+dnb-liquid-jungle, dubstep-edm-halftime, trance-goa-mantra and trance-party were completed after V1–V5 were frozen. Nothing below was tuned on them. `python scripts/drum_review_diff.py` describes the hits; `python scripts/adtof_post.py --features DIR --audio` scores the variants (DIR: the suspect map's feature files, the Spark job in `edm/drums_suspect/PROVENANCE.json`).
+
+**What the owner changed on the four new tracks:**
+- **trance-goa-mantra: off-pattern snares.** 18 of the 19 removed snares sit in slots the real snares never use, 15 of them in slots 0 and 1; 10 sit on a kick. Removed: attack +0.8 dB, 2.2% in 1.5–5 kHz; kept: +2.6 dB, 9%. Nothing added. The pattern break, the known mode.
+- **trance-party: kick doubles and off-beat 8ths, outside the pattern.** 105 of 156 snares removed. 59 sit on a kick, in the kick slots (0, 4, 8, 12); 39 of the rest sit on the off-beat 8ths (2, 6, 10, 14). 78 are off the human pattern. The real snares are in slots 4 and 12, in half the bars. The owner's note: "all hits outside of the standard pattern are false positives." Two known modes: kick doubles, and the pattern break.
+- **dubstep-edm-halftime: kick doubles, plus snares labelled hi-hat.** 34 of the 35 removed snares sit on a kick and all 35 on a hat, in slots 0, 2, 4 and 14. Of the 32 the owner added, 26 are in the snare's slot (10) and 30 sit on an ADTOF hi-hat. The owner's note: "snares were extremely unreliable." Two known modes at once.
+- **dnb-liquid-jungle: a new mode, a false snare that keeps a pattern.** 45 of the 51 removed snares sit in slots 7 and 9, where ADTOF puts a snare in 41% and 39% of the bars. They have no attack (−0.6 dB; kept +1.5 dB), 1% in 1.5–5 kHz, no hat (3 of 51) and no kick (2), and ADTOF on the drum stem has 3 of them (kept: 100 of 143). It's a recurring non-drum sound, not a drum, and its slots are over the 35% cut, so the pattern break can't see it.
+  - The 23 snares the owner added are all in slot 10: the ghost snare before the second snare (the owner's note: "slightly different and easy to miss"). At every one of them ADTOF had a kick and a hi-hat, and no snare.
+
+Across the eight tracks, 337 of the 413 removed snares are off the human pattern (slot share < 25%) and 183 sit on a human kick (±30 ms).
+
+**Scores** (snare F against the human labels; the first four rows are the tracks the rules were built on, the last four are unseen):
+
+| snare F | V0 stock | V1 hard rule | V2 per-slot δ | V4 | V5 | V1k | V6 kick test | V7 stem-confirmed |
+|---|---|---|---|---|---|---|---|---|
+| edm-trap-electro | 0.848 | 0.971 | **0.974** | **0.974** | **0.974** | 0.848 | 0.971 | 0.971 |
+| reggaeton-fuego-lento | 0.872 | 0.978 | 0.924 | 0.971 | 0.971 | 0.978 | 0.978 | **0.993** |
+| dnb-energetic-breakbeat | 0.785 | 0.897 | **0.946** | **0.946** | **0.946** | 0.897 | 0.897 | 0.893 |
+| techno-machine-drum | 0.536 | 0.491 | 0.543 | 0.483 | 0.483 | 0.536 | **0.814** | 0.640 |
+| dnb-liquid-jungle | 0.794 | 0.808 | 0.900 | 0.829 | **0.901** | 0.808 | 0.773 | 0.752 |
+| dubstep-edm-halftime | 0.504 | 0.504 | 0.504 | 0.504 | 0.504 | 0.504 | **0.667** | 0.654 |
+| trance-goa-mantra | 0.894 | 0.994 | 0.988 | 0.994 | 0.994 | 0.894 | **1.000** | 0.994 |
+| trance-party | 0.477 | 0.477 | 0.477 | 0.477 | 0.477 | 0.477 | 0.091 | **0.722** |
+| mean | 0.714 | 0.765 | 0.782 | 0.772 | 0.781 | 0.743 | 0.774 | **0.827** |
+| unreviewed tracks: most changed | — | 27% | 42% | 33% | 34% | 13% | 85% | 44% |
+
+- **Nothing beats V1 on every complete track, so nothing is adopted.**
+  - V4 trails V1 on reggaeton (−0.007) and techno-machine-drum (−0.008) and ties on three.
+  - V5 equals V4 except on dnb-liquid-jungle, the first track where its ghost merge acts (+0.07).
+  - V2 trails V1 on reggaeton (−0.054) and goa (−0.006), and changes afrobeat by 42%. Of the variants never below stock on any track (V2 and V1k), it has the higher mean.
+  - V7 has the highest mean, but it is below stock on dnb-liquid-jungle (0.752 against 0.794), trails V1 on two tracks, and changes an unreviewed track by 44%.
+- **The gate refused the two tracks where V1 would have helped most.**
+  - dubstep: ADTOF's real snare slot is in only 52% of the bars, because half its snares were labelled hi-hat.
+  - trance-party: its top slot is in 73% of the bars, but the rule would flag 50% of its snares, against the 30% cap.
+  - Without the cap, V1 lifts trance-party from 0.477 to 0.756 and changes nothing else in the 18. The cap is what the owner's note contradicts: here, half the snares are pattern breaks. That comes from one validation track, so it isn't adopted. Check it on the next review.
+- **The kick-coincidence test (V6) fails on the unseen tracks.** Its threshold is 5.5 times the lone kicks' 1.5–5 kHz share, the best value on the first four.
+  - It fixes techno-machine-drum (0.536 → 0.814) and dubstep (0.504 → 0.667), whose kick doubles sit at 2.3 and 1.2 times the lone kicks.
+  - It deletes 46 of trance-party's 51 real snares. Its claps sit on the kick with 2.0 times the lone kicks' share, the same as its doubles (1.9). It also removes real ghost snares on dnb-liquid-jungle, which sit on a kick.
+  - It would change 72–85% of the snares on three unreviewed four-on-the-floor tracks.
+  - A fixed band again fails on one track's snare sound.
+- **The kick-free gate (V1k) is rejected.** It refuses techno-machine-drum, as the hypothesis said. It also refuses trap and goa, where V1 gains 0.12 and 0.10: their real snares sit on kicks too.
+- **Stem confirmation (V7) wins where ADTOF doubles kicks.** It gains on techno-machine-drum, dubstep and trance-party, where the stem run lacks the doubles. It loses on dnb-liquid-jungle (recall 0.60), where the stem run also misses the ghost snares. Its idea came from seeing all eight diffs, so these numbers aren't an unseen test; it has no parameter. Pre-registered for the next review.
+- **The 30% guard doesn't describe the truth.** The owner changed more than 30% of ADTOF's snares on 5 of the 8 tracks (dubstep 97%, trance-party 71%, techno-machine-drum 64%). As a veto it would refuse correct fixes. Keep it as a review trigger: the unreviewed track it flags first is afrobeat-feelgood-groove (V2 42%, V7 38%).
+
+**Kicks need no automatic correction.** Recall is 0.963–1.000. Precision is 0.86–0.94 on four tracks: trance-party 33 extra kicks, techno-machine-drum 22, dnb-energetic-breakbeat 13, reggaeton 5.
+- The same pattern break for kicks (slot share < 35%) finds 31 of trance-party's 33 extra kicks without a loss.
+- It also flags 28 real kicks on techno-machine-drum, so across the eight tracks only 38 of its 81 flags are wrong kicks.
+- An off-beat kick is a target (blinky_time `CLAUDE.md`), so kick pattern breaks are flags only.
+
+## Correcting the training corpus's labels (plan, 2026-11-30)
+
+**The training corpus** (blinky_time `docs/ML_STORAGE_LAYOUT.md`) is 6,093 mp3s in the Spark's object store, `datasets/blinky-corpus/audio/fma/`. They are the electronic subset of FMA-medium, 30 s clips (`ml-training/scripts/download_fma.py`): about 51 hours.
+- The archive also holds label sets for up to 6,111 tracks (`kick_weighted_drums`, `kick_weighted_clean`, `onsets_consensus`) and HT-Demucs stems for 6,752 (172 GB, also in the store as `datasets/blinky-stems/htdemucs/`).
+- Those labels came from the band-onset generator, which blinky_time#284 replaced with ADTOF; they are not training targets (`docs/ML_IMPROVEMENT_PLAN.md`).
+- ADTOF itself hasn't labelled the training corpus yet (blinky_time#324). So the refinement comes in with the move to ADTOF, not after it.
+
+**The pipeline:**
+1. **Transcribe** every clip with the Spark's `transcribe` job (`"engine": "adtof"`, `"activations": true`), the job that made `edm/drums_adtof_act/`. Do the same on each clip's drum stem. The activations are about 30 KB a clip (30 s × 100 fps × 5 classes, float16), so about 180 MB for the corpus. `ml-training/scripts/adtof_labels.py` throws them away today.
+2. **Refine** from the activations alone, with numpy and no audio: the grid fit (`scripts/drum_suspect.py`'s `fit_grid`, from ADTOF's own kicks and snares), the stock picker, and V2 on gated clips.
+   - Move those functions from `scripts/adtof_post.py` into `blinky_scoring/` so blinky_time's ml-training imports one copy through its `corpus/` submodule, as blinky-server already does. The parity test (`tests/test_adtof_act.py`) stays here.
+   - Bump `adtof_labels.GENERATOR` to version 2 and record the refinement and its parameters.
+3. **Record each change.** Every hit V2 adds or removes carries `{"rule": "V2", "slot", "slot_share", "threshold", "activation"}`. A file's other hits are ADTOF's.
+4. **Flag, don't change:**
+   - V1's pattern breaks (and, uncapped, the ones the 30% cap hides);
+   - the ghost merge (V5): on the only track where it acts, 9 of its 49 removals were real ghost snares;
+   - snares the stem run lacks (V7);
+   - V6's kick doubles;
+   - kick pattern breaks;
+   - clips where V2 changes more than 30% of the snares.
+
+   Each flag is a per-hit field. Training can ignore it, or mask a ±50 ms window around the hit out of the loss.
+
+**What's automatic:** V2 alone, on gated clips. It is never below stock on any of the eight complete tracks and has the best mean of the variants that aren't (snare F 0.714 → 0.782). It also recovers misses: 13 of dnb-energetic-breakbeat's 29 added snares and 7 of dnb-liquid-jungle's 23.
+- It fails this page's adoption rule (beat V1 on every track) and the 30% guard on afrobeat. So on edm/ the human labels stay the truth, and afrobeat is the next track to review.
+- V1 has the better first four, but costs techno-machine-drum 0.045. A rule that can lose to stock doesn't run unreviewed on 6,093 clips.
+
+**30 s clips are much shorter than edm/'s excerpts:** 15–22 bars at 120–175 BPM, against edm/'s 53–126. Before the corpus run, cut each edm/ track into 30 s windows and check, without labels, that the gate's verdict and V2's changes match the full track's. If the gate flips on short windows, require a minimum bar count, set from that check.
+
+**Measuring that the refined labels are better:**
+1. **On the labels:** leave-one-track-out over the complete tracks. A rule with a fitted parameter is fitted on seven and scored on the eighth, every way round.
+   - Adopt only if it is never below stock on any held-out track, its mean snare F is above stock's, kicks are unchanged, and it beats V1 wherever V1 is on.
+   - No unreviewed edm/ track should change by more than 30%. One that does goes to review, not into the rule.
+   - None of V2's parameters came from the labels, so its scores above are already held out.
+2. **On the training corpus:** the share of snares each rule changes, per clip and in total, next to the eight reviews' 19–97%. Inspect any clip in the top 1%.
+3. **On the model:** train the same config three ways: stock ADTOF, V2, and V2 with the flagged hits masked. Compare them on the complete edm/ tracks through blinky-firmware's host tracker harness (the gate in blinky_time `docs/ML_IMPROVEMENT_PLAN.md`). Label F is necessary; only this shows the refinement helps a detector.
+
+**Next reviews:** afrobeat-feelgood-groove (V2 would change 42%). Then one of techno-minimal-01, techno-minimal-emotion and trance-infected-vibes: the kick test would change 72–85% of their snares, so a review shows whether ADTOF doubles the kick there. The pre-registered checks: V7 as it stands, and V1 without the 30% cap.
 
 ## What to do with it
 
-- **The suspect map** flags pattern-break snares (done, schema 3, above). Still to add: snares with no attack, the ghost peak.
+- **The suspect map** flags pattern-break snares (done, schema 3, above). Still to add: snares with no attack, the ghost peak, snares the stem run lacks (V7: the kick doubles and dnb-liquid-jungle's patterned false snares), and kick pattern breaks.
 - **The reviewer** shows the beat grid behind the lanes (blinky_time labels-service). Next, it should mark the suspect map's flagged hits themselves.
 - **Blinky's own snare detection (blinky-firmware#8):**
   - a snare needs a fresh attack, not just energy;
   - judge its spectrum against the track's running snare profile, not a fixed band;
   - a hat-like transient without the crack isn't a snare;
   - a second snare peak within a 16th, with no attack, is the same hit;
-  - a hit that breaks a pattern the track has held for many bars needs more evidence.
+  - a hit that breaks a pattern the track has held for many bars needs more evidence;
+  - a snare on a kick is normal (trance-goa-mantra 77 of 80, trance-party 46 of 51), so a kick double can't be told by coincidence or by a fixed band (V6).
 
-  Check each against the literature before building it (blinky_time `docs/` research notes), and measure on the whole corpus, not these two tracks.
-- **Re-run and update this page** as each track is completed. Two tracks show the failure modes but don't fix any threshold.
+  Check each against the literature before building it (blinky_time `docs/` research notes), and measure on the whole corpus, not these eight tracks.
+- **Re-run and update this page** as each track is completed. Eight tracks show five failure modes. Each new track so far has broken a rule fixed on the tracks before it, so no threshold is settled.

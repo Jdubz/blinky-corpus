@@ -19,12 +19,22 @@ V4  V1's removals plus V2's additions only in common slots: the V2 snares no V0 
 V5  V4 plus a ghost merge whose window is absolute time (GHOST_WIN_S, 300 ms), not grid steps: V3's grid
     window was 61 ms on reggaeton's double-time grid against ghosts 170-190 ms early. The 300 ms bound was
     informed by reggaeton, so dnb is its unseen test too.
-Every parameter is fixed without the reviewed labels; the labels only score. Results and what they
-mean: docs/DRUM_LABEL_FINDINGS.md.
+V1k V1 with the gate read from the snares that don't co-fire with a V0 kick (+-30 ms): the open
+    hypothesis after techno-machine-drum, whose kick doubles inflate the gate.
+V6  the kick-coincidence test, then V1: drop a V0 snare within 30 ms of a V0 kick whose 1.5-5 kHz
+    energy share (drum_review_diff.sound) is under KICK_CRACK_X times the median of the track's lone
+    kicks (no V0 snare within 50 ms), then apply V1 with its slot shares and gate read from the snares
+    left. KICK_CRACK_X was fixed on the first four complete reviews only (2026-11-30). Needs --audio.
+V7  V1, keeping only the snares that ADTOF on the drum stem (edm/drums_adtof_stem/) also has within
+    +-50 ms. No parameter of its own; defined after all eight complete reviews were seen, so the next
+    review is its test.
+Every parameter is fixed without the labels it is scored on. Results and what they mean:
+docs/DRUM_LABEL_FINDINGS.md. ``changed`` is each variant's share of V0's snares removed or added
+(matched within 50 ms): the "no unreviewed track changes by more than 30%" check.
 
-    python scripts/adtof_post.py [--edm edm] [--features DIR]
+    python scripts/adtof_post.py [--edm edm] [--features DIR] [--audio]
 
-Needs numpy.
+Needs numpy; --audio needs ffmpeg (it decodes the 18 mixes).
 """
 
 from __future__ import annotations
@@ -45,6 +55,9 @@ W_BARS = 16
 THR_LO, THR_HI = 0.12, 0.60
 COMMON = 0.50      # V4: additions only where the slot's local share is at least this
 GHOST_WIN_S = 0.30  # V5: a no-attack snare peak this close before another is the same hit
+KICK_CO = 0.030     # V1k, V6: a snare this close to a kick co-fires with it
+LONE_KICK = 0.050   # V6: a lone kick has no snare this close
+KICK_CRACK_X = 5.5  # V6: arg max of mean snare F on the first four complete reviews over 1.5-8
 
 
 def proc_curve(act: np.ndarray) -> np.ndarray:
@@ -135,97 +148,174 @@ def stock(act: np.ndarray) -> dict[int, np.ndarray]:
     return {c: np.array(pick(proc_curve(act[:, c]), THR[c])) / FPS for c in range(5)}
 
 
+def slot_shares(snares: np.ndarray, kicks: np.ndarray, origin: float, step: float):
+    """Each 16th slot's share of the bars (with any kick or snare) that have a snare there."""
+    sl_k, bar_k = slot_of(kicks, origin, step)
+    sl_s, bar_s = slot_of(snares, origin, step)
+    bars = sorted(set(bar_k) | set(bar_s))
+    occ: dict[int, set[int]] = {}
+    for s, b in zip(sl_s, bar_s):
+        occ.setdefault(b, set()).add(int(s))
+    share = np.array([sum(1 for b in bars if s in occ.get(b, ())) for s in range(16)]) / max(1, len(bars))
+    return share, sl_s, bars, occ
+
+
+def gate(share: np.ndarray, sl_s: np.ndarray) -> bool:
+    """One dominant snare pattern: the top slot in >= TOP_MIN of the bars, at most MAX_FLAG flagged."""
+    n_off = sum(1 for s in sl_s if share[s] < OFF)
+    return bool(len(sl_s) and share.max() >= TOP_MIN and n_off / len(sl_s) <= MAX_FLAG)
+
+
+def hard_rule(snares: np.ndarray, kicks: np.ndarray, origin: float, step: float,
+              gate_from: np.ndarray | None = None) -> tuple[np.ndarray, bool]:
+    """V1: drop snares in slots used in < OFF of the bars, on a gated track. gate_from: read the gate
+    from these snares instead (V1k)."""
+    share, sl_s, _, _ = slot_shares(snares, kicks, origin, step)
+    g_share, g_sl = (share, sl_s) if gate_from is None else slot_shares(gate_from, kicks, origin, step)[:2]
+    gated = gate(g_share, g_sl)
+    if not gated or not len(snares):
+        return snares, gated
+    return snares[np.array([share[s] >= OFF for s in sl_s], bool)], gated
+
+
+def near_any(ref: np.ndarray, t: float, tol: float) -> bool:
+    return bool(len(ref)) and float(np.min(np.abs(ref - t))) <= tol
+
+
+def kick_doubles(snares: np.ndarray, kicks: np.ndarray, crack) -> np.ndarray:
+    """V6's test: a mask of the snares that co-fire with a kick and carry under KICK_CRACK_X times the
+    1.5-5 kHz share of the track's lone kicks. crack(t) is that share 60 ms after t (None at the end).
+    No lone kick, nothing is a double."""
+    lone = [c for c in (crack(t) for t in kicks if not near_any(snares, t, LONE_KICK)) if c is not None]
+    if not lone:
+        return np.zeros(len(snares), bool)
+    ref = float(np.median(lone))
+    out = []
+    for t in snares:
+        c = crack(t)
+        out.append(near_any(kicks, t, KICK_CO) and c is not None and c < KICK_CRACK_X * ref)
+    return np.array(out, bool)
+
+
+def changed(v0: np.ndarray, v: np.ndarray) -> float:
+    """The share of V0's snares a variant removed or added (one-to-one within TOL)."""
+    m = match(v0, v)
+    return (len(v0) - m + len(v) - m) / max(1, len(v0))
+
+
+def track_variants(edm: Path, stem: str, feats=None, crack=None) -> dict:
+    """Every variant's snares (s) for one track, V0's kicks, the gate and V0's slot shares. feats: the
+    suspect map's features (V3, V5); crack: t -> 1.5-5 kHz share (V6). Without them those are None."""
+    act = load_act(edm / "drums_adtof_act" / f"{stem}.npz")
+    assert act.ndim == 2 and act.shape[1] == 5, act.shape
+    procs = [proc_curve(act[:, c]) for c in range(5)]
+    v0 = stock(act)
+    g = json.loads((edm / "drums_suspect" / f"{stem}.json").read_text())["grid"]
+    step, origin = g["beat_s"] / 4, g["origin_s"]
+    share, sl_s, bars, occ = slot_shares(v0[SNARE], v0[KICK], origin, step)
+    nb = len(bars)
+    gated = gate(share, sl_s)
+    v1, _ = hard_rule(v0[SNARE], v0[KICK], origin, step)
+
+    # V2: a per-frame snare threshold from the slot's local share (V0, +-16 bars), as prior odds
+    n = len(procs[SNARE])
+    thr = np.full(n, THR[SNARE], np.float32)
+    share_local: dict[int, np.ndarray] = {}
+    if gated:
+        fr_t = np.arange(n) / FPS
+        fsl, fbar = slot_of(fr_t, origin, step)
+        for b in set(fbar.tolist()):
+            lo, hi = b - W_BARS, b + W_BARS
+            win = [x for x in bars if lo <= x <= hi]
+            if len(win) < 4:
+                share_local[b] = share
+            else:
+                share_local[b] = np.array([sum(1 for x in win if s in occ.get(x, ())) for s in range(16)]) / len(win)
+        for i in range(n):
+            p = (share_local[fbar[i]][fsl[i]] * nb + 0.5) / (nb + 1)  # smoothed, never 0 or 1
+            p = min(max(p, 1e-3), 1 - 1e-3)
+            odds = (1 - p) / p  # against a 50% slot (odds 1)
+            thr[i] = min(max(THR[SNARE] * odds, THR_LO), THR_HI)
+    v2 = np.array(pick(procs[SNARE], thr)) / FPS
+
+    # V3: ghost merge on V2 (attack from the suspect features, threshold = the map's own)
+    v3 = None if feats is None else ghost_merge(v2, feats, g.get("attack_threshold"), 0.75 * step, gated)
+
+    # V4: V1's removals, plus V2's additions only in common slots
+    v4 = v1
+    if gated:
+        add = []
+        for t in v2:
+            if len(v0[SNARE]) and np.min(np.abs(v0[SNARE] - t)) <= TOL:
+                continue
+            sl, bar = slot_of(t, origin, step)
+            if share_local.get(int(bar), share)[int(sl)] >= COMMON:
+                add.append(t)
+        v4 = np.sort(np.concatenate([v1, np.array(add)])) if add else v1
+    # V5: V4 with the absolute-time ghost merge
+    v5 = None if feats is None else ghost_merge(v4, feats, g.get("attack_threshold"), GHOST_WIN_S, gated)
+
+    # V1k: the gate read from the snares that don't co-fire with a kick
+    kick_free = np.array([t for t in v0[SNARE] if not near_any(v0[KICK], t, KICK_CO)])
+    v1k, _ = hard_rule(v0[SNARE], v0[KICK], origin, step, gate_from=kick_free)
+    # V6: the kick-coincidence test, then V1 on what's left
+    v6 = None
+    if crack is not None:
+        kept = v0[SNARE][~kick_doubles(v0[SNARE], v0[KICK], crack)]
+        v6, _ = hard_rule(kept, v0[KICK], origin, step)
+    # V7: V1, confirmed by ADTOF on the drum stem
+    sdoc = json.loads((edm / "drums_adtof_stem" / f"{stem}.kick_weighted.json").read_text())
+    stem_sn = np.array(sorted(o["time"] for o in sdoc["onsets"] if o["type"] == "snare"))
+    v7 = np.array([t for t in v1 if near_any(stem_sn, t, TOL)])
+
+    s = {"v0": v0[SNARE], "v1": v1, "v2": v2, "v3": v3, "v4": v4, "v5": v5, "v1k": v1k, "v6": v6, "v7": v7}
+    return {"s": s, "kick": v0[KICK], "gated": gated, "share": share}
+
+
 def main() -> None:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--edm", type=Path, default=Path(__file__).resolve().parents[1] / "edm")
-    ap.add_argument("--features", type=Path, help="the suspect map's feature files (<stem>.npz); without them V3 is skipped")
+    ap.add_argument("--features", type=Path, help="the suspect map's feature files (<stem>.npz); without them V3 and V5 are skipped")
+    ap.add_argument("--audio", action="store_true", help="decode the mixes (ffmpeg) for V6's kick-coincidence test; without it V6 is skipped")
     a = ap.parse_args()
     edm, feats_dir = a.edm, a.features
+    if a.audio:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import drum_review_diff as drd
     rows = []
     for actf in sorted((edm / "drums_adtof_act").glob("*.npz")):
         stem = actf.stem
-        act = load_act(actf)
-        assert act.ndim == 2 and act.shape[1] == 5, act.shape
-        procs = [proc_curve(act[:, c]) for c in range(5)]
-        v0 = stock(act)
+        feats = None if feats_dir is None else np.load(feats_dir / f"{stem}.npz")
+        crack = None
+        if a.audio:
+            y = drd.decode(edm / f"{stem}.mp3")
+
+            def crack(t: float, y=y) -> float | None:
+                snd = drd.sound(y, float(t))
+                return None if snd is None else snd["crack"]
+        tv = track_variants(edm, stem, feats, crack)
+        sn, v0k = tv["s"], tv["kick"]
         lab = json.loads((edm / "drums_adtof" / f"{stem}.kick_weighted.json").read_text())
         ref = {c: np.array(sorted(o["time"] for o in lab["onsets"] if o["type"] == n)) for c, n in ((KICK, "kick"), (SNARE, "snare"))}
-        parity = {c: (match(ref[c], v0[c], 0.010), len(ref[c]), len(v0[c])) for c in (KICK, SNARE)}
-
-        g = json.loads((edm / "drums_suspect" / f"{stem}.json").read_text())["grid"]
-        step, origin = g["beat_s"] / 4, g["origin_s"]
-        sl_k, bar_k = slot_of(v0[KICK], origin, step)
-        sl_s, bar_s = slot_of(v0[SNARE], origin, step)
-        bars = sorted(set(bar_k) | set(bar_s))
-        occ = {}
-        for s, b in zip(sl_s, bar_s):
-            occ.setdefault(b, set()).add(int(s))
-        nb = len(bars)
-        share = np.array([sum(1 for b in bars if s in occ.get(b, ())) for s in range(16)]) / max(1, nb)
-        n_off = sum(1 for s in sl_s if share[s] < OFF)
-        gated = share.max() >= TOP_MIN and n_off / max(1, len(sl_s)) <= MAX_FLAG
-
-        # V1
-        v1 = v0[SNARE][np.array([share[s] >= OFF for s in sl_s], bool)] if gated and len(sl_s) else v0[SNARE]
-
-        # V2: a per-frame snare threshold from the slot's local share (V0, +-16 bars), as prior odds
-        n = len(procs[SNARE])
-        thr = np.full(n, THR[SNARE], np.float32)
-        share_local: dict[int, np.ndarray] = {}
-        if gated:
-            fr_t = np.arange(n) / FPS
-            fsl, fbar = slot_of(fr_t, origin, step)
-            for b in set(fbar.tolist()):
-                lo, hi = b - W_BARS, b + W_BARS
-                win = [x for x in bars if lo <= x <= hi]
-                if len(win) < 4:
-                    share_local[b] = share
-                else:
-                    share_local[b] = np.array([sum(1 for x in win if s in occ.get(x, ())) for s in range(16)]) / len(win)
-            for i in range(n):
-                p = (share_local[fbar[i]][fsl[i]] * nb + 0.5) / (nb + 1)  # smoothed, never 0 or 1
-                p = min(max(p, 1e-3), 1 - 1e-3)
-                odds = (1 - p) / p  # against a 50% slot (odds 1)
-                thr[i] = min(max(THR[SNARE] * odds, THR_LO), THR_HI)
-        v2_idx = pick(procs[SNARE], thr)
-        v2 = np.array(v2_idx) / FPS
-
-        # V3: ghost merge on V2 (attack from the suspect features, threshold = the map's own)
-        feats = None if feats_dir is None else np.load(feats_dir / f"{stem}.npz")
-        v3 = None if feats is None else ghost_merge(v2, feats, g.get("attack_threshold"), 0.75 * step, gated)
-
-        # V4: V1's removals, plus V2's additions only in common slots
-        v4 = v1
-        if gated:
-            add = []
-            for t in v2:
-                if len(v0[SNARE]) and np.min(np.abs(v0[SNARE] - t)) <= TOL:
-                    continue
-                sl, bar = slot_of(t, origin, step)
-                if share_local.get(int(bar), share)[int(sl)] >= COMMON:
-                    add.append(t)
-            v4 = np.sort(np.concatenate([v1, np.array(add)])) if add else v1
-        # V5: V4 with the absolute-time ghost merge
-        v5 = None if feats is None else ghost_merge(v4, feats, g.get("attack_threshold"), GHOST_WIN_S, gated)
-
-        row = {"track": stem, "gated": bool(gated), "top": round(float(share.max()), 2),
+        parity = {KICK: (match(ref[KICK], v0k, 0.010), len(ref[KICK]), len(v0k)),
+                  SNARE: (match(ref[SNARE], sn["v0"], 0.010), len(ref[SNARE]), len(sn["v0"]))}
+        present = {k: v for k, v in sn.items() if v is not None}
+        row = {"track": stem, "gated": tv["gated"], "top": round(float(tv["share"].max()), 2),
                "parity_kick": parity[KICK], "parity_snare": parity[SNARE],
-               "snares": {"v0": len(v0[SNARE]), "v1": len(v1), "v2": len(v2), "v3": None if v3 is None else len(v3),
-                          "v4": len(v4), "v5": None if v5 is None else len(v5)}}
+               "snares": {k: None if v is None else len(v) for k, v in sn.items()},
+               "changed": {k: round(changed(sn["v0"], v), 3) for k, v in present.items() if k != "v0"}}
         hf = edm / "drums_human" / f"{stem}.drums.json"
         if hf.is_file():
             h = json.loads(hf.read_text())
             hs = np.array(sorted(o["time"] for o in h["onsets"] if o["type"] == "snare"))
             hk = np.array(sorted(o["time"] for o in h["onsets"] if o["type"] == "kick"))
             if h.get("complete"):
-                row["complete"] = {k: [round(x, 3) for x in prf(hs, v)] for k, v in
-                                   (("v0", v0[SNARE]), ("v1", v1), ("v2", v2), ("v3", v3), ("v4", v4), ("v5", v5)) if v is not None}
-                row["kick_v0"] = [round(x, 3) for x in prf(hk, v0[KICK])]
+                row["complete"] = {k: [round(x, 3) for x in prf(hs, v)] for k, v in present.items()}
+                row["kick_v0"] = [round(x, 3) for x in prf(hk, v0k)]
             else:
                 added = np.array([t for t in hs if not len(ref[SNARE]) or np.min(np.abs(ref[SNARE] - t)) > TOL])
-                row["added_recall"] = {k: f"{match(added, v)}/{len(added)}" for k, v in
-                                       (("v0", v0[SNARE]), ("v1", v1), ("v2", v2), ("v3", v3), ("v4", v4), ("v5", v5)) if v is not None}
+                row["added_recall"] = {k: f"{match(added, v)}/{len(added)}" for k, v in present.items()}
         rows.append(row)
     print(json.dumps(rows, indent=1))
 
