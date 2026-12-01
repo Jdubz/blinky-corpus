@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections import Counter
 from pathlib import Path
@@ -117,6 +118,8 @@ def main() -> None:
     p.add_argument("--stride", type=float, default=CLIP_S, help="seconds between clip starts (default 30: no overlap)")
     p.add_argument("--out", type=Path, help="write {summary, clips} here; otherwise print the summary")
     a = p.parse_args()
+    if not (math.isfinite(a.stride) and a.stride > 0):
+        p.error(f"--stride {a.stride}: must be a positive number of seconds")
     rows = window_rows(a.stride)
     res = {"stride_s": a.stride, "summary": summary(rows)}
     if a.out:

@@ -70,6 +70,9 @@ def check_act(act: np.ndarray) -> np.ndarray:
     act = np.asarray(act, np.float32)
     if act.ndim != 2 or act.shape[1] != len(CLASSES):
         raise ValueError(f"activations shaped {act.shape}: expected (frames, {len(CLASSES)}) in {CLASSES}")
+    if not np.isfinite(act).all():
+        raise ValueError(f"activations hold {int((~np.isfinite(act)).sum())} non-finite values: a broken model run, "
+                         "not a quiet track")
     return act
 
 
@@ -107,6 +110,19 @@ def prf(ref: np.ndarray, est: np.ndarray, tol: float = TOL) -> tuple[float, floa
 
 def near_any(ref: np.ndarray, t: float, tol: float) -> bool:
     return bool(len(ref)) and float(np.min(np.abs(np.asarray(ref) - t))) <= tol
+
+
+def pair(ref: np.ndarray, est: np.ndarray, tol: float = TOL) -> tuple[list[int], list[int]]:
+    """Closest pairs first, each hit used once: (the ref indices left unpaired, the est indices left
+    unpaired). Its pair count equals match()'s."""
+    cand = sorted((abs(float(r) - float(e)), i, j) for i, r in enumerate(ref) for j, e in enumerate(est)
+                  if abs(float(r) - float(e)) <= tol)
+    free_r, free_e = set(range(len(ref))), set(range(len(est)))
+    for _, i, j in cand:
+        if i in free_r and j in free_e:
+            free_r.discard(i)
+            free_e.discard(j)
+    return sorted(free_r), sorted(free_e)
 
 
 def changed(v0: np.ndarray, v: np.ndarray) -> float:
@@ -308,7 +324,7 @@ def refine(act: np.ndarray, grid: dict | None = None, tempo_hint: float | None =
             grid = track_grid(kicks, snares0, n / FPS, tempo_hint)
         except ValueError as e:
             out["gate"] = f"failed: no grid ({e})"
-            return out
+            return _stem_flags(out, stem_act)
     out["grid"] = grid
     step, origin = grid["beat_s"] / 4, grid["origin_s"]
     share, sl_s, _, _ = slot_shares(snares0, kicks, origin, step)
@@ -320,10 +336,9 @@ def refine(act: np.ndarray, grid: dict | None = None, tempo_hint: float | None =
     if out["gated"]:
         thr = v2_threshold(n, kicks, snares0, origin, step)
         v2 = np.array(pick(snare_proc, thr), float) / FPS
-        for kind, src, other in (("removed", snares0, v2), ("added", v2, snares0)):
-            for t in src:
-                if near_any(other, t, TOL):
-                    continue
+        gone, new = pair(snares0, v2)
+        for kind, src, idx in (("removed", snares0, gone), ("added", v2, new)):
+            for t in src[idx]:
                 i = min(int(round(t * FPS)), n - 1)
                 sl = int(slot_of(t, origin, step)[0])
                 out["changes"].append({"time": round(float(t), 4), "type": "snare", "change": kind, "rule": "V2",
@@ -350,9 +365,14 @@ def refine(act: np.ndarray, grid: dict | None = None, tempo_hint: float | None =
             if k_share[sl] < OFF:
                 out["flags"].append({"time": round(float(t), 4), "type": "kick", "flag": "kick_pattern_break",
                                      "slot_share": round(float(k_share[sl]), 3)})
+    return _stem_flags(out, stem_act)
+
+
+def _stem_flags(out: dict, stem_act: np.ndarray | None) -> dict:
+    """The stem_missing flags (they need no grid), then the flags in time order."""
     if stem_act is not None:
         stem_sn = stock(stem_act)[SNARE]
-        for t in final:
+        for t in out["labels"]["snare"]:
             if not near_any(stem_sn, t, TOL):
                 out["flags"].append({"time": round(float(t), 4), "type": "snare", "flag": "stem_missing"})
     out["flags"].sort(key=lambda f: (f["time"], f["flag"]))

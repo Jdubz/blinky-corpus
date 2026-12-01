@@ -111,3 +111,37 @@ def test_track_variants_and_v7_on_the_trap_track():
     dropped = [t for t in s["v1"] if not R.near_any(s["v7"], t, 0.0001)]
     assert all(not R.near_any(stem_sn, t, R.TOL) for t in dropped)
     assert (len(s["v0"]), len(s["v1"]), len(s["v7"])) == (248, 188, 188)
+
+
+def test_non_finite_activations_are_refused():
+    a = np.zeros((3000, 5), np.float32)
+    a[10, R.SNARE] = np.nan
+    with pytest.raises(ValueError, match="non-finite"):
+        R.refine(a)
+
+
+def test_stem_flags_need_no_grid():
+    """A sparse clip with no grid still gets its stem_missing flags: masking can't silently skip it."""
+    a = np.zeros((3000, 5), np.float32)
+    a[[100, 600, 1100], R.SNARE] = 0.9
+    r = R.refine(a, stem_act=np.zeros_like(a))
+    assert r["grid"] is None
+    assert [f["flag"] for f in r["flags"]] == ["stem_missing"] * 3
+
+
+def test_close_peaks_are_paired_one_to_one():
+    """Stock 1.00 s and 1.04 s, V2 keeps 1.00 s: one removal, not none (proximity alone would hide it)."""
+    gone, new = R.pair(np.array([1.00, 1.04]), np.array([1.00]))
+    assert gone == [1] and new == []
+    gone, new = R.pair(np.array([1.00]), np.array([0.99, 1.03]))
+    assert gone == [] and new == [1]  # the closer one is the pair
+    assert len(R.pair(np.array([1.0, 2.0]), np.array([2.0, 3.0]))[0]) == 2 - R.match(np.array([1.0, 2.0]), np.array([2.0, 3.0]))
+
+
+def test_the_clip_check_refuses_a_stride_that_never_advances():
+    import subprocess
+    import sys
+    for bad in ("0", "-5", "nan"):
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "adtof_clip_check.py"), "--stride", bad],
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 2 and "positive" in r.stderr
