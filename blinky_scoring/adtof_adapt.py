@@ -168,7 +168,16 @@ def stock_anchors(tr: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     t, st = tr["t"], tr["st"]
     sk, ss, sh = near(st[K], t, CO_S), near(st[S], t, CO_S), near(st[H], t, CO_S)
     s_sh = slot_share_at(t, st[S], st[K], tr["grid"])
+    if not tr["has_stem"]:  # no stem to confirm with: ADTOF's picks alone
+        return sk & ~ss, ss & (s_sh >= 0.5), sh & ~sk & ~ss
     return sk & tr["stem_k"] & ~ss, ss & tr["stem_s"] & (s_sh >= 0.5), sh & ~sk & ~ss
+
+
+def without_stem(tr: dict) -> dict:
+    """The segment as a clip without a drum stem sees it: no stem picks at all (fitting and scoring the
+    stem-free model on exactly what label() gives it when stem_act is None)."""
+    none = np.zeros(len(tr["t"]), bool)
+    return {**tr, "has_stem": False, "stem_k": none, "stem_s": none, "stem_h": none}
 
 
 def design(tr: dict) -> np.ndarray:
@@ -239,7 +248,7 @@ def train(segs: list[dict], humans: list[dict[str, np.ndarray]], l2: float = 3.0
     yk, ys = np.concatenate(tk), np.concatenate(ts)
     out: dict[str, Any] = {"version": ADAPT_VERSION, "features": list(FEATURES), "l2": l2}
     for v in VARIANTS:
-        X = np.vstack([design(s if v == "with_stem" else {**s, "has_stem": False}) for s in segs])
+        X = np.vstack([design(s if v == "with_stem" else without_stem(s)) for s in segs])
         out[v] = {"kick": fit(X, yk, l2), "snare": fit(X, ys, l2)}
     return out
 

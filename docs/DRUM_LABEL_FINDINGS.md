@@ -275,10 +275,10 @@ amapiano-vibez, techno-deep-ambience and techno-dub-groove were completed after 
 | V2 (automatic since 2026-12-01) | 0.748 | 0.837 | = stock |
 | teacher | 0.778 | 0.833 | 0.939 |
 | **V2 where the clip passes the gate, the teacher elsewhere** | **0.789** | **0.852** | — |
-| the same, no drum stem (prefixes 07, 09, 11, 13) | 0.759 | 0.829 | — |
+| the same, no drum stem (prefixes 07, 09, 11, 13) | 0.759 | 0.828 | — |
 
 - **Adopted for the training labels** (`blinky_scoring.adtof_adapt.label()`, the model `blinky_scoring/adtof_adapt_model.json` fitted on all 41 clips): snares by V2 on gated clips and by the teacher on clips with a grid that fail the gate; ADTOF's labels where a clip has no grid. Kicks and hats stay ADTOF's: the teacher's kicks score lower (0.939 against 0.950).
-- **Clips without a drum stem** use a stem-free variant of the teacher (the stem features zeroed in fitting). It beats V2 on the mean over tracks (0.759 against 0.748), the measure every table here uses, but not pooled over clips (0.829 against 0.837, where amapiano's 8 clips weigh most).
+- **Clips without a drum stem** use a stem-free variant of the teacher (the stem features zeroed in fitting). It beats V2 on the mean over tracks (0.759 against 0.748), the measure every table here uses, but not pooled over clips (0.828 against 0.837, where amapiano's 8 clips weigh most).
 - The model is refitted as reviews are completed; each refit is scored the same way before it replaces the frozen one.
 
 ## Correcting the training corpus's labels (plan, 2026-11-30)

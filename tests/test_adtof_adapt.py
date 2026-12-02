@@ -102,3 +102,12 @@ def test_candidates_dont_chain_into_one_group() -> None:
     # Each group spans at most 30 ms: {100, 103} and {106, 109}, the strongest of each. Chained on
     # adjacent gaps, all four would be one candidate (100) and the hit at 109 would lose its coverage.
     assert A.candidates(proc).tolist() == [100, 106]
+
+
+def test_the_stem_free_view_is_what_label_sees_without_a_stem() -> None:
+    clip = _clip("dubstep-edm-halftime", 0.0)
+    y = np.zeros(30 * A.SR, np.float32)
+    real = A.segment(clip, y, None)
+    stems = {c: R.stock(clip)[i] for c, i in (("kick", R.KICK), ("snare", R.SNARE), ("hihat", R.HIHAT))}
+    as_if = A.without_stem(A.segment(clip, y, stems))
+    assert np.array_equal(A.design(real), A.design(as_if))

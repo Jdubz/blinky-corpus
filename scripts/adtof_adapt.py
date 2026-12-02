@@ -119,7 +119,7 @@ def decide(c: dict, model: dict) -> dict[str, dict[str, np.ndarray]]:
     v2 = {"kick": st[A.K], "snare": np.asarray(seg["refine"]["labels"]["snare"], float)}
     te = A.teacher(seg, model)
     comb = {"kick": st[A.K], "snare": v2["snare"] if seg["refine"]["gated"] else te["snare"]}
-    nost = A.teacher({**seg, "has_stem": False}, model)
+    nost = A.teacher(A.without_stem(seg), model)
     comb_ns = {"kick": st[A.K], "snare": v2["snare"] if seg["refine"]["gated"] else nost["snare"]}
     return {"stock": stock, "v2": v2, "teacher": te, "combined": comb, "teacher_nostem": nost,
             "combined_nostem": comb_ns}
