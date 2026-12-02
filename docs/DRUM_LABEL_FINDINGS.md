@@ -397,6 +397,21 @@ blinky_time#555 switched `adtof_corpus_job.py` to `adtof_adapt.label()` and rela
 
 **The unreadable stems were the build host's memory, not the disk (fixed 2026-12-02).** The artifact store's own CRC-32C failed on 10 chunks, all `datasets/blinky-stems/` files; the SSD's health counters were clean. A later read found a chunk whose on-disk bytes were right while the copy cached in RAM had two single-bit flips: the host's memory fault (its memory clock is set above rating, non-ECC) corrupts data in memory. 12 stems were restored from the NAS archive, each matching the store's `MANIFEST.json` sha256 at the archive and again read back through the store. The store checks every chunk's CRC when it serves it, which is why staging failed loudly instead of passing on corrupt stems. Until the memory clock is fixed, new flips can appear.
 
+## A bass-band kick source: measured, not built (2026-12-02)
+
+amapiano-vibez's note ("the bassline at times was very percussive and used as a kick") asked for a second kick source where ADTOF has no peak. Onsets in the mix's 30–150 Hz band (log-energy flux, 10 ms frames, peaks above k standard deviations of the local excess):
+
+| track | human kicks | with no ADTOF candidate | bass onsets that are new candidates (k = 1 / 2 / 3) | of the uncovered kicks they find |
+|---|---|---|---|---|
+| amapiano-vibez | 364 | 30 | 464 / 269 / 247 | 15 / 12 / 12 |
+| trance-party | 202 | 1 | 392 / 262 / 145 | 0 |
+| techno-machine-drum | 227 | 0 | 613 / 291 / 168 | — |
+| edm-trap-electro | 188 | 0 | 257 / 104 / 61 | — |
+
+- **At best +0.04 kick recall on one track,** for hundreds of new candidates on every track, most of them false.
+- **One complete review has the mode,** so a teacher held out on amapiano has no bass-played kick to learn from: it can't be validated yet. Build it when a second reviewed track shows the mode.
+- **amapiano's larger kick error is a decision, not a source:** 109 of the 139 kicks the owner added have an ADTOF candidate within 50 ms. The teacher's kicks score below stock there (0.604 against 0.631 on clips), so kicks stay ADTOF's.
+
 ## What to do with it
 
 - **The suspect map** flags pattern-break snares (done, schema 3, above). Still to add: snares with no attack, the ghost peak, snares the stem run lacks (V7: the kick doubles and dnb-liquid-jungle's patterned false snares), and kick pattern breaks.
