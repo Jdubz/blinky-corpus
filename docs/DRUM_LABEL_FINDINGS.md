@@ -222,6 +222,7 @@ amapiano-vibez, techno-deep-ambience and techno-dub-groove were completed after 
   - whole stretches of kicks missed: 139 added; 150–210 s has 146 human kicks against ADTOF's 75;
   - false kicks in breakdowns: 30–60 s and 210–240 s, 51 ADTOF kicks of which 10 were kept (likely the log drum).
   - 8% of the human kicks have no ADTOF peak at all, even at half its threshold: no re-decision of ADTOF's output can find them.
+  - The owner's note: "it had a lot of different potential snare sounds and the bassline at times was very percussive and used as a kick." A drum transcriber hears that bass as bass, so those kicks need a second source (a bass-band onset detector, or the bass stem) on tracks where the bass plays the kick's role.
   - Its snares were nearly right (stock F 0.972; 15 removed, 18 added).
 - **techno-deep-ambience: false snares that look like the real ones.** The 38 removed snares sit in the same slots (share 0.44), with the same dull sound (94% below 150 Hz, against 93%), on a hat. The drum-stem run separates them: it has 41 of the 48 real snares and 7 of the 38 false ones.
 - **techno-dub-groove: off-pattern false snares on a track the gate refuses.** 22 of the 23 removed are off the human pattern; the gate refuses (top slot 0.27) because ADTOF missed half the real snares (27 added, attack +7.4 dB, which ADTOF had under a hat or not at all).
