@@ -106,7 +106,7 @@ def candidates(proc: np.ndarray) -> np.ndarray:
     merged: list[int] = []
     group: list[int] = []
     for i in cand:
-        if group and i - group[-1] > MERGE_FR:
+        if group and i - group[0] > MERGE_FR:  # a group spans at most MERGE_FR frames (not chained)
             merged.append(max(group, key=lambda j: strength[j]))
             group = []
         group.append(i)

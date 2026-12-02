@@ -79,3 +79,26 @@ def test_label_keeps_adtof_without_a_grid() -> None:
     out = A.label(act, np.zeros(30 * A.SR, np.float32), None, A.load_model())
     assert out["method"] == "stock" and out["grid"] is None
     assert np.allclose(out["labels"]["snare"], R.stock(act)[R.SNARE])
+
+
+def test_each_track_is_decided_by_a_teacher_that_never_saw_it() -> None:
+    import adtof_adapt as S
+
+    allc = {t: [{"track": t, "seg": {"id": f"{t}{i}"}, "human": {"t": t}} for i in range(2)] for t in "abc"}
+    seen: list[tuple[str, set[str]]] = []
+
+    def fake_train(segs, humans):
+        return {h["t"] for h in humans}
+
+    for track, fitted_on in S.loto(allc, fake_train):
+        seen.append((track, fitted_on))
+    assert seen == [("a", {"b", "c"}), ("b", {"a", "c"}), ("c", {"a", "b"})]
+
+
+def test_candidates_dont_chain_into_one_group() -> None:
+    proc = np.zeros((200, 5), np.float32)
+    for i, f in enumerate((100, 103, 106, 109)):  # 30 ms apart, the first strongest
+        proc[f, R.KICK] = 1.0 - 0.1 * i
+    # Each group spans at most 30 ms: {100, 103} and {106, 109}, the strongest of each. Chained on
+    # adjacent gaps, all four would be one candidate (100) and the hit at 109 would lose its coverage.
+    assert A.candidates(proc).tolist() == [100, 106]
