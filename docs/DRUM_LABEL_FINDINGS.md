@@ -267,6 +267,20 @@ amapiano-vibez, techno-deep-ambience and techno-dub-groove were completed after 
 - **V2 on gated tracks, the teacher on ungated ones** has the best mean (0.809) and is below stock only on amapiano, through V2. It was chosen after seeing these numbers, so it is **pre-registered for the next complete review**, not adopted.
 - **Kicks:** the teacher leaves them where they are (mean 0.952 against stock 0.948); amapiano's missing kicks have no ADTOF peak to recover.
 
+**On 30 s clips, as the training labels are made (2026-12-02; adopted).** The owner: use the labelling method that scores highest on the reviewed tracks. The training corpus is 30 s clips, so each method was scored that way: the 11 complete tracks cut into 41 consecutive 30 s clips, every clip decided alone, the teacher fitted on the other tracks' clips (`python scripts/adtof_adapt.py`).
+
+| | snare F, mean over tracks | snare F, pooled over clips | kick F, mean |
+|---|---|---|---|
+| V0 stock | 0.724 | 0.816 | **0.950** |
+| V2 (automatic since 2026-12-01) | 0.748 | 0.837 | = stock |
+| teacher | 0.778 | 0.833 | 0.939 |
+| **V2 where the clip passes the gate, the teacher elsewhere** | **0.789** | **0.852** | — |
+| the same, no drum stem (prefixes 07, 09, 11, 13) | 0.759 | 0.829 | — |
+
+- **Adopted for the training labels** (`blinky_scoring.adtof_adapt.label()`, the model `blinky_scoring/adtof_adapt_model.json` fitted on all 41 clips): snares by V2 on gated clips and by the teacher on clips with a grid that fail the gate; ADTOF's labels where a clip has no grid. Kicks and hats stay ADTOF's: the teacher's kicks score lower (0.939 against 0.950).
+- **Clips without a drum stem** use a stem-free variant of the teacher (the stem features zeroed in fitting). It beats V2 on the mean over tracks (0.759 against 0.748), the measure every table here uses, but not pooled over clips (0.829 against 0.837, where amapiano's 8 clips weigh most).
+- The model is refitted as reviews are completed; each refit is scored the same way before it replaces the frozen one.
+
 ## Correcting the training corpus's labels (plan, 2026-11-30)
 
 **The training corpus** (blinky_time `docs/ML_STORAGE_LAYOUT.md`) is 6,093 mp3s in the Spark's object store, at `datasets/blinky-corpus/audio/<id>.mp3` (the store's `datasets/blinky-corpus/MANIFEST.json`; the storage doc's `audio/fma/` is out of date). They are the electronic subset of FMA-medium, 30 s clips (`ml-training/scripts/download_fma.py`): about 51 hours.

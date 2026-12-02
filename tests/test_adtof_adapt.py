@@ -1,0 +1,81 @@
+"""blinky_scoring.adtof_adapt: the per-track adaptation the training labels use."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from blinky_scoring import adtof_adapt as A  # noqa: E402
+from blinky_scoring import adtof_refine as R  # noqa: E402
+
+EDM = ROOT / "edm"
+
+
+def test_hit_sound_is_drum_review_diffs_sound() -> None:
+    import drum_review_diff as D
+
+    rng = np.random.default_rng(1)
+    y = (rng.standard_normal(3 * A.SR) * np.linspace(0.01, 1.0, 3 * A.SR)).astype(np.float32)
+    for t in (0.5, 1.234, 2.0):
+        want = D.sound(y, t)
+        assert want is not None
+        assert np.allclose(A.hit_sound(y, t), [want["attack_db"], want["prominence_db"], want["crack"], want["low"]])
+
+
+def test_the_frozen_model_loads_and_has_both_variants() -> None:
+    m = A.load_model()
+    assert m["features"] == list(A.FEATURES)
+    for v in A.VARIANTS:
+        for cls in ("kick", "snare"):
+            assert len(m[v][cls]["w"]) == len(A.FEATURES) + 1
+    # Fitted on complete reviews only (owner, 2026-12-02: unreviewed tracks are never ground truth).
+    for stem in m["fitted"]["on"]:
+        assert json.loads((EDM / "drums_human" / f"{stem}.drums.json").read_text())["complete"] is True
+
+
+def test_a_model_for_other_features_is_refused(tmp_path: Path) -> None:
+    m = A.load_model()
+    m["features"] = m["features"][:-1]
+    p = tmp_path / "m.json"
+    p.write_text(json.dumps(m))
+    with pytest.raises(ValueError, match="refit"):
+        A.load_model(p)
+
+
+def _clip(stem: str, o: float) -> np.ndarray:
+    act = np.load(EDM / "drums_adtof_act" / f"{stem}.npz")["act"]
+    return act[int(o * R.FPS):int((o + 30) * R.FPS)]
+
+
+def test_label_uses_the_teacher_where_the_gate_fails_and_v2_where_it_passes() -> None:
+    y = np.zeros(30 * A.SR, np.float32)  # silent audio: the decision still follows the method
+    model = A.load_model()
+    ungated = _clip("dubstep-edm-halftime", 0.0)  # its clips fail the gate (scripts/adtof_adapt.py)
+    out = A.label(ungated, y, None, model)
+    assert out["method"] == "teacher" and not out["gated"]
+    tr = A.segment(ungated, y, None)
+    assert np.allclose(out["labels"]["snare"], np.sort(A.teacher(tr, model)["snare"]))
+    assert np.allclose(out["labels"]["kick"], R.stock(ungated)[R.KICK])  # kicks: ADTOF's
+    assert all(c["rule"] == "teacher" for c in out["changes"])
+
+    gated = _clip("dnb-liquid-jungle", 0.0)  # every clip passes the gate
+    out = A.label(gated, y, None, model)
+    ref = R.refine(gated)
+    assert out["method"] == "v2"
+    assert np.allclose(out["labels"]["snare"], ref["labels"]["snare"])
+
+
+def test_label_keeps_adtof_without_a_grid() -> None:
+    act = np.zeros((3000, 5), np.float32)
+    act[100, R.KICK] = act[2000, R.SNARE] = 0.9  # two hits: no grid
+    out = A.label(act, np.zeros(30 * A.SR, np.float32), None, A.load_model())
+    assert out["method"] == "stock" and out["grid"] is None
+    assert np.allclose(out["labels"]["snare"], R.stock(act)[R.SNARE])
