@@ -369,6 +369,34 @@ blinky_time's `ml-training/adtof_corpus_job.py` runs as Spark `gpu_task` batches
 
 **The full run finished 2026-12-01: all 6,093 clips are labelled.** Twelve prefixes ran with their drum stems. Four (07, 09, 11, 13) failed staging every time, on the same objects: 7 drum-stem files in the object store list their size but return no bytes, even for a 1 KB range read (`htdemucs/070967/other.wav`, `073124/other.wav`, `073340/bass.wav`, `097910/drums.wav`, `112768/drums.wav`, `116342/other.wav`, `131190/bass.wav`). Those four prefixes were relabelled from the mix alone: their labels and V2 are the same as with stems, but they carry no "snare the stem run lacks" flags. The unreadable stems are an object-store integrity problem to fix (re-separate those 7 clips, and check the store), not a labelling one.
 
+## The adapted training labels (generator v3, 2026-12-02)
+
+blinky_time#555 switched `adtof_corpus_job.py` to `adtof_adapt.label()` and relabelled all 6,093 clips on the Spark, every clip with its drum stem:
+
+| prefix | job |
+|---|---|
+| 00 | 2442cb87a9214d02a611ae9541bfda14 |
+| 01 | 021c0fb696344bbb8362f0fc73f8ae2a |
+| 02 | 104bc470ebf845cdadf538b45d0167b4 |
+| 03 | 0857ec6bc7044a5bb64d44f3fd83857e |
+| 04 | a0b6a24c87ad4fa1975c1e9cb15a9b3a |
+| 05 | 3bf9574d9975456db2d619177d0b14d3 |
+| 06 | fc85d9c8ebea4d5d8c2eb5d39d20ba29 |
+| 07 | 3fa77dde3e384e798be5ce5918042f69 |
+| 08 | 04c788321bcd4fc18a98851f353f28a1 |
+| 09 | f992c055e8ea451db2ac84989de8ab32 |
+| 10 | d1bcd392f5e34262b383b3971e5e6e0e |
+| 11 | b9d0ae847e2744bcb3ee49ed1f0f7dca |
+| 12 | af682c10a838450f83e3e8884634fcff |
+| 13 | 33511100800d4d4e9446b3e9327a883b |
+| 14 | a8aa6c7f38f241abad9fcb85fab82ad0 |
+| 15 | fbf09920944a4f549ebeffccceb9d618 |
+
+- **Superseded:** job 35909a79d9df443cbf656c4ff248fbdd labelled 07, 09, 11 and 13 without stems, before the stems were restored. Don't use it.
+- **Methods, over the 6,093 clips** (the 16 jobs' summaries, before 07/09/11/13 were redone with stems): V2 on 2,458 gated clips, the teacher on 2,776, ADTOF's labels on 859 with no grid. Snares 184,485 → 152,965 (−17%), the direction of every review (ADTOF over-labels snares).
+
+**The unreadable stems were the build host's memory, not the disk (fixed 2026-12-02).** The artifact store's own CRC-32C failed on 10 chunks, all `datasets/blinky-stems/` files; the SSD's health counters were clean. A later read found a chunk whose on-disk bytes were right while the copy cached in RAM had two single-bit flips: the host's memory fault (its memory clock is set above rating, non-ECC) corrupts data in memory. 12 stems were restored from the NAS archive, each matching the store's `MANIFEST.json` sha256 at the archive and again read back through the store. The store checks every chunk's CRC when it serves it, which is why staging failed loudly instead of passing on corrupt stems. Until the memory clock is fixed, new flips can appear.
+
 ## What to do with it
 
 - **The suspect map** flags pattern-break snares (done, schema 3, above). Still to add: snares with no attack, the ghost peak, snares the stem run lacks (V7: the kick doubles and dnb-liquid-jungle's patterned false snares), and kick pattern breaks.
