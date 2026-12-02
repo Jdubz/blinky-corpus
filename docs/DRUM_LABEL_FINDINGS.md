@@ -212,6 +212,60 @@ Across the eight tracks, 337 of the 413 removed snares are off the human pattern
 - It also flags 28 real kicks on techno-machine-drum, so across the eight tracks only 37 of its 79 flags are wrong kicks (`docs/drum_label_stats.json`, "kick_pattern_break"; `refine()` flags kicks only where the top kick slot is in at least 60% of the bars, which leaves dubstep out).
 - An off-beat kick is a target (blinky_time `CLAUDE.md`), so kick pattern breaks are flags only.
 
+## Eleven complete reviews (2026-12-02)
+
+amapiano-vibez, techno-deep-ambience and techno-dub-groove were completed after everything above was fixed, so they are unseen for every variant.
+
+**What the owner changed:**
+- **amapiano-vibez: the first track whose kicks were wrong.** ADTOF's kicks score precision 0.69, recall 0.62 (every earlier track: recall ≥ 0.963). Three kick modes, all new:
+  - snares also labelled kick: 89 of the 99 removed kicks sit on a human snare (techno-machine-drum's mode, mirrored);
+  - whole stretches of kicks missed: 139 added; 150–210 s has 146 human kicks against ADTOF's 75;
+  - false kicks in breakdowns: 30–60 s and 210–240 s, 51 ADTOF kicks of which 10 were kept (likely the log drum).
+  - 8% of the human kicks have no ADTOF peak at all, even at half its threshold: no re-decision of ADTOF's output can find them.
+  - Its snares were nearly right (stock F 0.972; 15 removed, 18 added).
+- **techno-deep-ambience: false snares that look like the real ones.** The 38 removed snares sit in the same slots (share 0.44), with the same dull sound (94% below 150 Hz, against 93%), on a hat. The drum-stem run separates them: it has 41 of the 48 real snares and 7 of the 38 false ones.
+- **techno-dub-groove: off-pattern false snares on a track the gate refuses.** 22 of the 23 removed are off the human pattern; the gate refuses (top slot 0.27) because ADTOF missed half the real snares (27 added, attack +7.4 dB, which ADTOF had under a hat or not at all).
+
+**Scores** (snare F; all unseen):
+
+| snare F | V0 stock | V1 | V2 | V4 | V6 | V7 |
+|---|---|---|---|---|---|---|
+| amapiano-vibez | **0.972** | 0.888 | 0.943 | 0.877 | 0.770 | 0.869 |
+| techno-deep-ambience | 0.658 | 0.706 | 0.676 | 0.676 | **0.793** | 0.759 |
+| techno-dub-groove | 0.537 | 0.537 | 0.537 | 0.537 | **0.542** | 0.522 |
+
+- **V2 is below stock for the first time** (amapiano −0.029). It is the only automatic rule in the training labels; across the 11 tracks it still gains on average (0.716 → 0.765).
+- **The pre-registered checks fail:** V7 is below stock on amapiano and dub-groove; V1 without the 30% cap would change nothing here (amapiano and deep-ambience pass the gate with the cap).
+- **Every new review has broken a fixed rule again.** Eleven tracks, at least eight failure modes.
+
+## Per-track adaptation, taught by the reviews (prototype, 2026-12-02)
+
+`scripts/adtof_adapt.py` learns the decision instead of fixing a rule, anchored as the literature says adaptation must be (blinky-firmware `docs/ADAPTIVE_DETECTION_RESEARCH_2026_11.md`):
+1. **Candidates:** ADTOF's kick, snare and hi-hat peaks at half its thresholds, merged within 30 ms. They cover 99–100% of the human snares and kicks on every track but amapiano's kicks (92%).
+2. **Features, each relative to the track:** the five activations and their rank in the track, the drum-stem run's picks, co-fire with ADTOF's stock picks, the kick and snare slot shares (also relative to the track's top slot), attack and sound as within-track z-scores, the hit's spectrum against the track's kick, snare and hat prototypes, and V1's and V2's verdicts.
+   - No feature may be constant within a track: with a dozen training tracks it only names the track (the grid's fit did, and sent reggaeton to F 0).
+3. **The teacher:** a logistic model per class, fitted on the other complete reviews (leave-one-track-out).
+4. **Per-track:** the pattern and prototypes re-read from the teacher's answers (round 2); then a model fitted on the track's own confident answers, blended with the teacher in the logit. Adding a hit ADTOF didn't pick needs p > 0.9.
+
+| snare F (held out) | V0 stock | V2 | teacher | V2 where gated, teacher elsewhere |
+|---|---|---|---|---|
+| amapiano-vibez | **0.972** | 0.943 | 0.915 | 0.943 |
+| dnb-energetic-breakbeat | 0.785 | **0.946** | 0.856 | **0.946** |
+| dnb-liquid-jungle | 0.794 | **0.900** | 0.827 | **0.900** |
+| dubstep-edm-halftime (ungated) | 0.504 | 0.504 | **0.754** | **0.754** |
+| edm-trap-electro | 0.848 | **0.974** | 0.786 | **0.974** |
+| reggaeton-fuego-lento | 0.872 | **0.924** | 0.913 | **0.924** |
+| techno-deep-ambience | 0.658 | 0.676 | **0.752** | 0.676 |
+| techno-dub-groove (ungated) | 0.537 | 0.537 | **0.733** | **0.733** |
+| techno-machine-drum | 0.536 | **0.543** | 0.450 | **0.543** |
+| trance-goa-mantra | 0.894 | **0.988** | **0.988** | **0.988** |
+| trance-party (ungated) | 0.477 | 0.477 | **0.518** | **0.518** |
+| mean | 0.716 | 0.765 | 0.772 | **0.809** |
+
+- **The teacher wins where every rule failed** (the three ungated tracks and deep-ambience) and **loses where the pattern decides** (trap, both dnb): a cue means opposite things on different tracks (a snare with a hat is false on trap, real on dnb), and one linear model over eleven tracks can't hold both. The per-track step (a model on the track's own confident answers) doesn't recover it: the teacher's confident answers carry its error.
+- **V2 on gated tracks, the teacher on ungated ones** has the best mean (0.809) and is below stock only on amapiano, through V2. It was chosen after seeing these numbers, so it is **pre-registered for the next complete review**, not adopted.
+- **Kicks:** the teacher leaves them where they are (mean 0.952 against stock 0.948); amapiano's missing kicks have no ADTOF peak to recover.
+
 ## Correcting the training corpus's labels (plan, 2026-11-30)
 
 **The training corpus** (blinky_time `docs/ML_STORAGE_LAYOUT.md`) is 6,093 mp3s in the Spark's object store, at `datasets/blinky-corpus/audio/<id>.mp3` (the store's `datasets/blinky-corpus/MANIFEST.json`; the storage doc's `audio/fma/` is out of date). They are the electronic subset of FMA-medium, 30 s clips (`ml-training/scripts/download_fma.py`): about 51 hours.
