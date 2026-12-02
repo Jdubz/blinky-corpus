@@ -302,7 +302,7 @@ amapiano-vibez, techno-deep-ambience and techno-dub-groove were completed after 
 **Measuring that the refined labels are better:**
 1. **On the labels:** leave-one-track-out over the complete tracks. A rule with a fitted parameter is fitted on seven and scored on the eighth, every way round.
    - Adopt only if it is never below stock on any held-out track, its mean snare F is above stock's, kicks are unchanged, and it beats V1 wherever V1 is on.
-   - No unreviewed edm/ track should change by more than 30%. One that does goes to review, not into the rule.
+   - ~~No unreviewed edm/ track should change by more than 30%.~~ Dropped 2026-12-02 (owner): an unreviewed track's labels aren't accurate in any way, so a new rule or feature is designed and measured on complete reviews only. The 30% figures earlier on this page are kept as the record of what was decided then.
    - V2 has nothing fitted to labels except the 35% cut its gate shares with V1 (from trap and reggaeton), so its scores on the other six tracks are held out.
 2. **On the training corpus:** the share of snares each rule changes, per clip and in total, next to the eight reviews' 19–97%. Inspect any clip in the top 1%.
 3. **On the model:** train the same config three ways: stock ADTOF, V2, and V2 with the flagged hits masked. Compare them on the complete edm/ tracks through blinky-firmware's host tracker harness (the gate in blinky_time `docs/ML_IMPROVEMENT_PLAN.md`). Label F is necessary; only this shows the refinement helps a detector.
