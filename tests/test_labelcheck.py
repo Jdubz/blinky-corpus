@@ -1,5 +1,5 @@
-"""tools/labels/labelcheck.py: the anti-vandalism checks corpus CI runs on human label files (the labels
-service in blinky_time runs the same file before it publishes)."""
+"""tools/labels/labelcheck.py: the schema checks corpus CI runs on human label files (the labels
+service in blinky_time runs the same file before it publishes). The human review itself is trusted."""
 
 from __future__ import annotations
 
@@ -69,8 +69,8 @@ def git(r, *a):
                    check=True, capture_output=True)
 
 
-def check(repo, stem, doc, base=None, **kw):
-    return lc.check_human_doc(repo / "edm", stem, doc, base, lc.load_seeds(), **kw)
+def check(repo, stem, doc, **kw):
+    return lc.check_human_doc(repo / "edm", stem, doc, **kw)
 
 
 def test_valid_file(repo):
@@ -150,34 +150,12 @@ def test_partial_progress_is_fine(repo):
     assert check(repo, "a", human(repo / "edm", "a", ranges=[(0, 6)])) == []
 
 
-def test_deleting_most_hits_is_refused(repo):
-    p = check(repo, "a", human(repo / "edm", "a", kicks=KICKS[:3], snares=SNARES[:2]))
-    assert any("deletes 14 of the 19 hits in drums_adtof" in x for x in p), p
-
-
-def test_reclassing_is_not_deleting(repo):
-    # most snares relabelled as kicks: no hit is deleted, the counts stay in the references' range
-    assert check(repo, "a", human(repo / "edm", "a", kicks=KICKS + SNARES[2:], snares=SNARES[:2])) == []
-    # all of them: still no deletes, but an empty snare class while ADTOF has snares is refused
-    p = check(repo, "a", human(repo / "edm", "a", kicks=KICKS + SNARES, snares=[]))
-    assert p == ["no snare hits, but drums_adtof has some"]
-
-
-def test_empty_class(repo):
-    # no kicks, while every reference has some
-    p = lc.plausibility({"kick": [], "snare": SNARES}, None, {"x": {"kick": KICKS, "snare": SNARES}})
-    assert p == ["no kick hits, but x has some"]
-    # an empty class is fine only when every reference has none in it too
-    assert lc.plausibility({"kick": KICKS, "snare": []}, None,
-                           {"x": {"kick": KICKS, "snare": []}}) == []
-
-
-def test_replaces_the_existing_human_file(repo):
+def test_the_human_review_is_trusted(repo):
+    # the seeds can be far off: deleting most of their hits, or emptying a class, is a valid review
     edm = repo / "edm"
-    base = human(edm, "a", kicks=[0.25 + i * 0.5 for i in range(20)], snares=[])
-    new = human(edm, "a", kicks=[0.25], snares=[])
-    p = check(repo, "a", new, base=base)
-    assert any("in the existing human file" in x for x in p), p
+    assert check(repo, "a", human(edm, "a", kicks=KICKS[:3], snares=SNARES[:2])) == []
+    assert check(repo, "a", human(edm, "a", kicks=KICKS + SNARES, snares=[])) == []
+    assert check(repo, "a", human(edm, "a", kicks=[], snares=[])) == []
 
 
 def write_and_commit(repo, files: dict[str, str | None]):
@@ -196,23 +174,23 @@ def test_a_batch_of_label_files(repo, capsys):
     edm = repo / "edm"
     write_and_commit(repo, {"edm/drums_human/a.drums.json": lc.dumps_doc(human(edm, "a")),
                             "edm/drums_human/b.drums.json": lc.dumps_doc(human(edm, "b", ranges=[(0, 2)]))})
-    assert lc.check_pr(repo, "main", None, override=False) == []
-    assert capsys.readouterr().out.count("valid, not vandalism") == 2
+    assert lc.check_pr(repo, "main", override=False) == []
+    assert capsys.readouterr().out.count(": valid") == 2
 
 
 def test_one_bad_file_in_a_batch_is_named(repo):
     edm = repo / "edm"
     write_and_commit(repo, {"edm/drums_human/a.drums.json": lc.dumps_doc(human(edm, "a")),
-                            "edm/drums_human/b.drums.json": lc.dumps_doc(human(edm, "b", kicks=KICKS[:2], snares=SNARES[:1]))})
-    (p,) = lc.check_pr(repo, "main", None, override=False)
-    assert p.startswith("edm/drums_human/b.drums.json: deletes")
+                            "edm/drums_human/b.drums.json": lc.dumps_doc(human(edm, "b", schema=2))})
+    (p,) = lc.check_pr(repo, "main", override=False)
+    assert p.startswith("edm/drums_human/b.drums.json: schema")
 
 
 def test_a_labels_branch_changes_only_label_files(repo):
     write_and_commit(repo, {"edm/drums_human/a.drums.json": lc.dumps_doc(human(repo / "edm", "a")),
                             "README.md": "sneaky"})
-    assert lc.check_pr(repo, "main", None, override=False) == []  # an ordinary PR may mix
-    (p,) = lc.check_pr(repo, "main", None, override=False, only_labels=True)
+    assert lc.check_pr(repo, "main", override=False) == []  # an ordinary PR may mix
+    (p,) = lc.check_pr(repo, "main", override=False, only_labels=True)
     assert "may only change human label files" in p and "README.md" in p
 
 
@@ -222,21 +200,21 @@ def test_pr_cannot_delete_a_label_file(repo):
     git(repo, "merge", "-q", "pr")
     git(repo, "checkout", "-qb", "pr2")
     write_and_commit(repo, {"edm/drums_human/a.drums.json": None})
-    (p,) = lc.check_pr(repo, "main", None, override=False)
+    (p,) = lc.check_pr(repo, "main", override=False)
     assert "status D" in p and "labels-override" in p
     # the owner's labels-override label allows it (reverting a batch that added the file) ...
-    assert lc.check_pr(repo, "main", None, override=True) == []
+    assert lc.check_pr(repo, "main", override=True) == []
     # ... but never on a labels/ batch branch
-    (p,) = lc.check_pr(repo, "main", None, override=True, only_labels=True)
+    (p,) = lc.check_pr(repo, "main", override=True, only_labels=True)
     assert "status D" in p
 
 
 def test_pr_without_label_files_is_ignored(repo):
     write_and_commit(repo, {"README.md": "docs", "tools/x.py": "pass"})
-    assert lc.check_pr(repo, "main", None, override=False) == []
+    assert lc.check_pr(repo, "main", override=False) == []
 
 
-def test_pr_plausibility_against_the_base_branch_file(repo):
+def test_pr_trusts_a_rewrite_of_the_base_branch_file(repo):
     edm = repo / "edm"
     write_and_commit(repo, {"edm/drums_human/a.drums.json": lc.dumps_doc(human(edm, "a"))})
     git(repo, "checkout", "-q", "main")
@@ -244,13 +222,11 @@ def test_pr_plausibility_against_the_base_branch_file(repo):
     git(repo, "checkout", "-qb", "pr2")
     write_and_commit(repo, {"edm/drums_human/a.drums.json":
                             lc.dumps_doc(human(edm, "a", kicks=KICKS[:2], snares=SNARES[:2]))})
-    p = lc.check_pr(repo, "main", None, override=False)
-    assert any("existing human file" in x for x in p), p
-    # the owner's labels-override skips the vandalism checks, never the schema
-    assert lc.check_pr(repo, "main", None, override=True) == []
+    assert lc.check_pr(repo, "main", override=False) == []
+    # the schema is always checked, the owner's labels-override too
     write_and_commit(repo, {"edm/drums_human/a.drums.json":
                             lc.dumps_doc(human(edm, "a", schema=2))})
-    assert any("schema must be 1" in x for x in lc.check_pr(repo, "main", None, override=True))
+    assert any("schema must be 1" in x for x in lc.check_pr(repo, "main", override=True))
 
 
 def test_check_all_schema_only(repo):
@@ -266,5 +242,5 @@ def test_cli_exit_codes(repo):
     write_and_commit(repo, {"edm/drums_human/a.drums.json": lc.dumps_doc(human(repo / "edm", "a"))})
     assert lc.main(["--repo", str(repo), "--base", "main"]) == 0
     write_and_commit(repo, {"edm/drums_human/a.drums.json":
-                            lc.dumps_doc(human(repo / "edm", "a", kicks=[], snares=SNARES[:1]))})
+                            lc.dumps_doc(human(repo / "edm", "a", schema=2))})
     assert lc.main(["--repo", str(repo), "--base", "main"]) == 1
