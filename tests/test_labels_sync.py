@@ -76,10 +76,17 @@ def test_only_known_track_files(repo, path):
 def test_valid_files_pass_and_bad_ones_are_left_out(repo):
     export = {"ready": True, "tracks": {
         A: label(repo, "a", kicks=KICKS[:-1]),
-        B: label(repo, "b", kicks=[], snares=SNARES[:1]),  # vandalism: deletes most hits
+        B: label(repo, "b", schema=2),
     }}
     ready, good, problems = sync.validate(export, repo)
     assert ready and list(good) == [A] and any(p.startswith(B) for p in problems)
+
+
+def test_the_human_review_is_trusted(repo):
+    # deleting most of the seed's hits and emptying a class: the seeds can be that far off
+    export = {"ready": True, "tracks": {B: label(repo, "b", kicks=[], snares=SNARES[:1])}}
+    ready, good, problems = sync.validate(export, repo)
+    assert list(good) == [B] and problems == []
 
 
 def test_reviewer_notes_pass_and_bad_ones_hold_the_file(repo):
