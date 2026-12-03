@@ -10,8 +10,8 @@ is the corpus's own code on main, with that workflow's GITHUB_TOKEN:
    - a path edm/drums_human/<stem>.drums.json, where <stem> is one of the corpus's edm/ tracks (no
      separators, no '..', nothing else);
    - within the size caps (per file and per batch);
-   - JSON that parses and passes main's label checks (labelcheck.py: schema, no mass deletion, no
-     empty class).
+   - JSON that parses and passes main's label checks (labelcheck.py: the schema; the human review
+     itself is trusted).
    A file that fails is left out and reported.
 3. Write ONLY those files into a checkout of main, commit them as one batch, and check the commit
    against main again (labelcheck --only-labels: the diff touches nothing outside edm/drums_human/).
@@ -78,14 +78,13 @@ def fetch_export(api: str, timeout: float = 30) -> Any:
     return json.loads(raw)
 
 
-def validate(export: Any, repo: Path, seeds_file: Path | None = None) -> tuple[bool, dict[str, str], list[str]]:
+def validate(export: Any, repo: Path) -> tuple[bool, dict[str, str], list[str]]:
     """(ready, {path: text} that pass, problems). Nothing from the export is trusted."""
     if not isinstance(export, dict) or not isinstance(export.get("tracks"), dict):
         return False, {}, ["the export is not {\"ready\", \"tracks\": {...}}"]
     ready = export.get("ready") is True
     edm = repo / "edm"
     known = {p.stem for p in edm.glob("*.mp3")}
-    seeds = labelcheck.load_seeds(seeds_file or repo / "tools" / "labels" / "seeds.json")
     good: dict[str, str] = {}
     problems: list[str] = []
     total = 0
@@ -109,9 +108,7 @@ def validate(export: Any, repo: Path, seeds_file: Path | None = None) -> tuple[b
         except ValueError as e:
             problems.append(f"{path}: not JSON: {e}")
             continue
-        main_file = repo / path
-        base = json.loads(main_file.read_text()) if main_file.is_file() else None
-        p = labelcheck.check_human_doc(edm, m.group(1), doc, base, seeds)
+        p = labelcheck.check_human_doc(edm, m.group(1), doc)
         if p:
             problems += [f"{path}: {x}" for x in p]
             continue
@@ -191,7 +188,7 @@ def publish(repo: Path, files: dict[str, str], gh: Run, git: Run, dry_run: bool 
             "passes.\n")
     git("commit", "--quiet", "-m", subject, "-m", body, cwd=repo, env=BOT)
     # main's own check, once more, on exactly what will be pushed
-    problems = labelcheck.check_pr(repo, "origin/main", None, override=False, only_labels=True)
+    problems = labelcheck.check_pr(repo, "origin/main", override=False, only_labels=True)
     if problems:
         raise RuntimeError("the batch fails main's label checks: " + "; ".join(problems))
     if batch:

@@ -2,7 +2,7 @@ name: Tests
 
 on:
   pull_request:
-    # labeled/unlabeled: the owner's `labels-override` label re-runs the human-label checks.
+    # labeled/unlabeled: the owner's `labels-override` label (deleting a human file) re-runs the checks.
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
@@ -33,8 +33,8 @@ jobs:
       with:
         python-version: '3.11'
     # This job is the required check on main, so a label file that fails here can't auto-merge.
-    # Anti-vandalism only (tools/labels/labelcheck.py): every changed human file matches the schema,
-    # doesn't delete more than half of what main has and leaves no class empty that a reference has.
+    # The schema only (tools/labels/labelcheck.py): the human review itself is trusted, however far it
+    # moves from the seed or main's file.
     # A labels/** branch (dispatched by labels-sync.yml) may change nothing else. A batch that fails
     # stays open for the owner. On main: every human file's schema.
     - name: Human label files

@@ -119,11 +119,11 @@ def test_segment_shifts_drum_labels_with_the_seek() -> None:
 def test_the_corpus_has_drum_labels_and_they_load() -> None:
     tracks = discover_tracks(CORPUS)
     assert len(tracks) == 18 and all("drum_labels" in t for t in tracks)
-    t = tracks[0]
-    gt = load_ground_truth(t["ground_truth"], t.get("human_edits"), t["drum_labels"])
-    # ADTOF labels, used as is (no consensus cleaning), until human ground truth is complete.
-    assert gt.drums is not None and len(gt.drums.kicks) > 50 and len(gt.drums.snares) > 20
-    assert "/drums_adtof/" in gt.drums.source and gt.drums.dropped == 0
+    for t in tracks:
+        gt = load_ground_truth(t["ground_truth"], t.get("human_edits"), t["drum_labels"])
+        # a complete human review, else ADTOF as is (no consensus cleaning); either may be any size
+        assert gt.drums is not None and gt.drums.kicks, t["drum_labels"]
+        assert ("/drums_human/" in gt.drums.source or "/drums_adtof/" in gt.drums.source) and gt.drums.dropped == 0
 
 
 def _write(path: Path, obj: object) -> Path:
