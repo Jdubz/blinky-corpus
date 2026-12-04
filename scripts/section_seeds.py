@@ -70,6 +70,11 @@ def build(edm: Path, stem: str) -> dict:
     kicks, snares = drums(doc)
     mp3 = edm / f"{stem}.mp3"
     got = S.seeds(kicks, snares, float(doc["duration"]), decode(mp3))
+    nov = got["novelty"]
+    fin = [(got["first_bar"] + i, float(v)) for i, v in enumerate(nov) if np.isfinite(v)]
+    top = sorted(fin, key=lambda x: -x[1])[:5]
+    print(f"  harmony: threshold {S.harmonic_threshold(nov):.4f}, median {np.median([v for _, v in fin]):.4f}, "
+          f"largest " + ", ".join(f"bar {j} {v:.4f}" for j, v in top), flush=True)
     return {
         "schema": S.SCHEMA,
         "track": stem,

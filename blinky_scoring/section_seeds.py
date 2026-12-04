@@ -44,7 +44,6 @@ MIN_CHANGE_BARS = 2  # (a) a changed pattern holds this many bars before it's a 
 PATTERN_DIFF = 0.25  # (a) Jaccard distance above which two bars' patterns differ (2 of 7 slots, not 1 of 6)
 KICK_GAP_BARS = 4  # (b) "several bars" without a kick
 HARM_HALF_BARS = 4  # (c) bars each side of the downbeat
-HARM_MIN_SIDE = 2  # (c) near the track's ends, the fewest bars a side may have
 HARM_PEAK_BARS = 2  # (c) a seed is the largest novelty within +- this many bars
 HARM_Z = 3.0  # (c) robust standard deviations above the track's median novelty
 HARM_FLOOR = 0.02  # (c) and at least this cosine distance (synthetic triads + drums: C to F# major 0.19, a new 4-bar loop 0.045)
@@ -201,13 +200,14 @@ def bar_chroma(times: np.ndarray, frames: np.ndarray, grid: Grid, bars: list[int
 
 def harmonic_novelty(bc: np.ndarray) -> np.ndarray:
     """At each bar's downbeat (position j: between bars j - 1 and j), 1 - cos of the mean chroma of the
-    HARM_HALF_BARS bars before and after; NaN at the first bar, where a side has fewer than HARM_MIN_SIDE
-    bars, or where a side is silent."""
+    HARM_HALF_BARS bars before and after; NaN within HARM_HALF_BARS bars of either end (a shorter side is
+    mostly the track's own fade or cut: on the corpus it put a seed on the last bar or two of 14 of the
+    18 tracks) and where a side is silent."""
     n = len(bc)
     nov = np.full(n, np.nan)
     for j in range(1, n):
         left, right = bc[max(0, j - HARM_HALF_BARS):j], bc[j:j + HARM_HALF_BARS]
-        if len(left) < HARM_MIN_SIDE or len(right) < HARM_MIN_SIDE:
+        if len(left) < HARM_HALF_BARS or len(right) < HARM_HALF_BARS:
             continue
         lv, rv = left.mean(axis=0), right.mean(axis=0)
         nl, nr = np.linalg.norm(lv), np.linalg.norm(rv)
@@ -262,9 +262,10 @@ def merge(n_bars: int, pattern: list[int], gaps: list[tuple[int, str]], harmony:
 
 
 def seeds(kicks, snares, duration: float, audio: np.ndarray | None = None, grid: Grid | None = None) -> dict:
-    """A track's seeds: {"grid", "bars", "seeds": [{"time", "bar", "type", "why"}]}. ``audio``: mono float
+    """A track's seeds: {"grid", "bars", "seeds": [{"time", "bar", "type", "why"}], "novelty"}. ``audio``: mono float
     samples at SR for the harmony rule (None: rules (a) and (b) only). ``grid``: given, else fitted to
-    the labels. ``bar`` counts from 1 at the grid's origin, as the reviewer numbers bars."""
+    the labels. ``bar`` counts from 1 at the grid's origin, as the reviewer numbers bars. ``novelty``: the
+    harmony rule's curve, one value per bar (None without audio)."""
     kicks, snares = sorted(float(t) for t in kicks), sorted(float(t) for t in snares)
     grid_doc = None
     if grid is None:
@@ -275,19 +276,21 @@ def seeds(kicks, snares, duration: float, audio: np.ndarray | None = None, grid:
     pats = bar_patterns(kicks, snares, grid, bars)
     has_kick = [any(d == "kick" for d, _ in p) for p in pats]
     harm: list[int] = []
+    nov = None
     if audio is not None:
         times, frames = chroma(audio)
-        harm = harmonic_seeds(harmonic_novelty(bar_chroma(times, frames, grid, bars)))
+        nov = harmonic_novelty(bar_chroma(times, frames, grid, bars))
+        harm = harmonic_seeds(nov)
     out = []
     for j, ty, why in merge(len(bars), pattern_seeds(pats), kick_gap_seeds(has_kick), harm):
         i = bars[j]
         out.append({"time": round(grid.downbeat(i), 4), "bar": i + 1, "type": ty, "why": why})
-    return {"grid": grid_doc, "bars": len(bars), "seeds": out}
+    return {"grid": grid_doc, "bars": len(bars), "first_bar": bars[0] + 1, "seeds": out, "novelty": nov}
 
 
 def params() -> dict:
     """The rules' constants, as each seed file records them."""
     return {"min_change_bars": MIN_CHANGE_BARS, "pattern_diff": PATTERN_DIFF, "kick_gap_bars": KICK_GAP_BARS,
-            "harm_half_bars": HARM_HALF_BARS, "harm_min_side": HARM_MIN_SIDE, "harm_peak_bars": HARM_PEAK_BARS,
+            "harm_half_bars": HARM_HALF_BARS, "harm_peak_bars": HARM_PEAK_BARS,
             "harm_z": HARM_Z, "harm_floor": HARM_FLOOR, "sr": SR, "n_fft": N_FFT, "hop": HOP,
             "fmin": FMIN, "fmax": FMAX, "clp_gamma": CLP_GAMMA}
