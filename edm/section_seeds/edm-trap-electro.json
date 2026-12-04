@@ -27,16 +27,14 @@
  "grid": {
   "bpm": 139.0027,
   "beat_s": 0.431646,
-  "origin_s": 0.4815,
+  "origin_s": 0.0498,
   "slots_per_bar": 16,
   "fit_within_12ms": 1.0,
   "fit_residual_ms_median": 2.76
  },
- "bars": 66,
+ "bars": 67,
  "seeds": [
-  {"time": 2.2081, "bar": 2, "type": null, "why": ["pattern"]},
-  {"time": 9.1144, "bar": 6, "type": null, "why": ["pattern"]},
-  {"time": 47.0993, "bar": 28, "type": null, "why": ["pattern"]},
-  {"time": 50.5524, "bar": 30, "type": null, "why": ["pattern"]}
+  {"time": 1.7764, "bar": 2, "type": null, "why": ["pattern"]},
+  {"time": 10.4093, "bar": 7, "type": null, "why": ["pattern"]}
  ]
 }

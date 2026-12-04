@@ -27,25 +27,22 @@
  "grid": {
   "bpm": 171.9995,
   "beat_s": 0.348838,
-  "origin_s": 0.3116,
+  "origin_s": 0.05,
   "slots_per_bar": 16,
   "fit_within_12ms": 1.0,
   "fit_residual_ms_median": 0.94
  },
- "bars": 73,
+ "bars": 74,
  "seeds": [
-  {"time": 1.707, "bar": 2, "type": null, "why": ["pattern"]},
-  {"time": 5.893, "bar": 5, "type": null, "why": ["pattern"]},
-  {"time": 8.6837, "bar": 7, "type": null, "why": ["pattern"]},
-  {"time": 11.4744, "bar": 9, "type": null, "why": ["pattern"]},
-  {"time": 43.5675, "bar": 32, "type": null, "why": ["pattern"]},
-  {"time": 46.3582, "bar": 34, "type": null, "why": ["pattern"]},
-  {"time": 53.335, "bar": 39, "type": null, "why": ["pattern"]},
-  {"time": 56.1257, "bar": 41, "type": null, "why": ["pattern"]},
-  {"time": 63.1024, "bar": 46, "type": null, "why": ["pattern"]},
-  {"time": 65.8931, "bar": 48, "type": null, "why": ["pattern"]},
-  {"time": 88.2188, "bar": 64, "type": null, "why": ["pattern"]},
-  {"time": 91.0095, "bar": 66, "type": null, "why": ["pattern"]},
-  {"time": 92.4048, "bar": 67, "type": "breakdown", "why": ["kicks"]}
+  {"time": 1.4454, "bar": 2, "type": null, "why": ["pattern"]},
+  {"time": 5.6314, "bar": 5, "type": null, "why": ["pattern"]},
+  {"time": 9.8175, "bar": 8, "type": null, "why": ["pattern"]},
+  {"time": 54.4687, "bar": 40, "type": null, "why": ["pattern"]},
+  {"time": 57.2594, "bar": 42, "type": null, "why": ["pattern"]},
+  {"time": 61.4455, "bar": 45, "type": null, "why": ["pattern"]},
+  {"time": 64.2362, "bar": 47, "type": null, "why": ["pattern"]},
+  {"time": 89.3525, "bar": 65, "type": null, "why": ["pattern"]},
+  {"time": 92.1432, "bar": 67, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 97.7246, "bar": 71, "type": null, "why": ["harmony"]}
  ]
 }
