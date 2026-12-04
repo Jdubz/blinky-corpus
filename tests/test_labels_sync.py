@@ -100,6 +100,17 @@ def test_reviewer_notes_pass_and_bad_ones_hold_the_file(repo):
     assert any(p.startswith(B) and "control or format" in p for p in problems)
 
 
+def test_section_markers_pass_and_bad_ones_hold_the_file(repo):
+    secs = [{"time": 0.0, "type": "intro"}, {"time": 4.0, "type": "drop"}, {"time": 6.5, "type": None}]
+    export = {"ready": True, "tracks": {
+        A: label(repo, "a", sections_reviewed=True, sections=secs),
+        B: label(repo, "b", sections_reviewed=False, sections=[{"time": 4.0, "type": "chorus"}]),
+    }}
+    ready, good, problems = sync.validate(export, repo)
+    assert list(good) == [A] and json.loads(good[A])["sections"] == secs and json.loads(good[A])["sections_reviewed"] is True
+    assert any(p.startswith(B) and "type must be one of" in p for p in problems)
+
+
 def test_untrusted_text_cannot_start_a_workflow_command(repo, capsys):
     """A refused file's problems quote its content; printed as ::warning:: lines, a line break in
     them must not start a workflow command of its own."""
