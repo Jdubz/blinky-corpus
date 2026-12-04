@@ -16,13 +16,18 @@ flag in ``flags`` and changes no label:
   slot is in >= 60% of them (an off-beat kick is a target, so never a deletion);
 - ``stem_missing``: a snare ADTOF on the drum stem doesn't have within 50 ms (V7), when stem
   activations are given.
+
+``track_grid(kicks, snares, duration)`` is the grid every consumer counts bars on, ADTOF's or the human
+labels' (blinky-firmware's studies, the section seeds): one constant tempo (fit_grid), checked against a
+3/2 lock at the bar (three_halves), then the beats on the 16th phase holding the most onsets and bar 1
+on the beat with the most kicks on 1 and, where the snares are a backbeat, snares on 2 and 4 (bar_phase).
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-REFINE_VERSION = 1  # bump when refine()'s output for the same activations changes
+REFINE_VERSION = 2  # bump when refine()'s output for the same activations changes (2: the grid's bar phase and 3/2 check)
 FPS = 100
 CLASSES = ("kick", "snare", "tom", "hihat", "cymbal")  # ADTOF's output order
 THR = [0.22, 0.24, 0.32, 0.22, 0.30]  # adtof_pytorch FRAME_RNN_THRESHOLDS, in CLASSES order
@@ -35,6 +40,11 @@ W_BARS = 16  # V2: the local pattern window, +- bars
 THR_LO, THR_HI = 0.12, 0.60  # V2: the per-slot threshold's bounds
 GRID_TOL_S = 0.012
 MIN_GRID_HITS = 16
+BACKBEAT_MIN = 0.5  # bar_phase: snares are a backbeat where the bars with one on 2 or 4 have both this often
+ENTRY_GAP_BARS = 2  # bar_phase's tie-break: kicks come in after at least this many bars without one
+REPEAT_TOL_S = 0.030  # three_halves: a hit repeats when one of its drum is this close a bar later
+REPEAT_BARS = (1, 2)  # three_halves: the lags (bars) bar_repeat looks a hit up at: one, or two for two-bar patterns
+REPEAT_MARGIN = 0.20  # three_halves: 3/2 or 2/3 the tempo must repeat this much better to replace the fit
 
 
 # --- ADTOF's peak picking (adtof-pytorch's NotePeakPickingProcessor, copied) ------------------------
@@ -181,10 +191,7 @@ def fit_grid(times, tempo_hint: float | None = None) -> dict:
     if best is None:
         raise ValueError("no tempo candidate fits")
     _, T, t0 = best
-    while 60 / T < 100:
-        T /= 2
-    while 60 / T >= 200:
-        T *= 2
+    T = fold(T)
     _, on, res = _grid_score(t, T, t0)
     return {"T": float(T), "t0": float(t0), "on16": on, "res_ms_median": float(np.median(np.abs(res)) * 1000)}
 
@@ -203,27 +210,156 @@ def occupancy(times, origin: float, s: float, nbars: int, first_bar: int) -> np.
     return occ
 
 
+def _slot_indices(times, t0: float, s: float, tol_s: float | None = None) -> np.ndarray:
+    """Each time's 16th index on the grid (s from t0), for the times within 0.4 slot of one (occupancy's rule),
+    or within tol_s when given."""
+    x = (np.asarray(times, float) - t0) / s
+    k = np.floor(x + 0.5)
+    tol = 0.4 if tol_s is None else tol_s / s
+    return k[np.abs(x - k) <= tol].astype(np.int64)
+
+
+def beat_phase(kicks, snares, s: float, t0: float) -> int:
+    """Which 16th of the beat (0-3, from t0) the beats are on: the one whose positions hold an onset most
+    often, a kick and a snare together being one onset (Povel & Essens 1985: the clock whose ticks fall
+    on the fewest silences). Swing moves off-beat 16ths, never the beats, so only onsets on the straight
+    grid (within GRID_TOL_S) count. Ties go to the first."""
+    on = np.unique(np.concatenate([_slot_indices(kicks, t0, s, GRID_TOL_S), _slot_indices(snares, t0, s, GRID_TOL_S)]))
+    return int(np.argmax(np.bincount(on % 4, minlength=4)))
+
+
+def downbeat_score(ki: np.ndarray, si: np.ndarray, c: int) -> tuple[int, bool]:
+    """(score, backbeat) for bars starting at 16th c (mod 16): the bars with a kick on beat 1, plus the
+    snares on beats 2 and 4 where that is the snares' role, i.e. where the bars with a snare on 2 or 4
+    have one on both at least BACKBEAT_MIN of the time. A lone snare a bar (a halftime clap) is no
+    backbeat, so it neither pulls beat 1 nor is given a beat of its own."""
+    kick1 = len(np.unique((ki - c)[(ki - c) % SLOTS == 0] // SLOTS))
+    rel = si - c
+    on2 = set((rel[rel % SLOTS == 4] // SLOTS).tolist())
+    on4 = set((rel[rel % SLOTS == 12] // SLOTS).tolist())
+    either = on2 | on4
+    backbeat = bool(either) and len(on2 & on4) >= BACKBEAT_MIN * len(either)
+    return kick1 + (len(on2) + len(on4) if backbeat else 0), backbeat
+
+
+def kick_entries(kicks, s: float) -> np.ndarray:
+    """The times the kicks come in: the first kick, and each first kick after at least ENTRY_GAP_BARS
+    bars without one (a section or a drop starts on a downbeat)."""
+    k = np.sort(np.asarray(kicks, float))
+    if not len(k):
+        return k
+    gap = np.diff(k) >= ENTRY_GAP_BARS * SLOTS * s
+    return np.concatenate([k[:1], k[1:][gap]])
+
+
 def bar_phase(kicks, snares, T: float, t0: float, duration: float) -> tuple[float, int, int]:
-    """(origin, first bar, bars): the bar phase with the most kicks on 1 and snares on 2 and 4."""
+    """(origin, first bar, bars) on the 16th grid of beat T from t0. The beats are the 16th phase that
+    holds the most onsets (beat_phase); bar 1 is the one of the bar's four beats with the most
+    downbeat_score (kicks on 1, snares on 2 and 4 where they are a backbeat); a tie goes to the beat
+    with the most kick entries (kick_entries), then to the first."""
     s = T / 4
+    ki, si = _slot_indices(kicks, t0, s), _slot_indices(snares, t0, s)
+    p = beat_phase(kicks, snares, s, t0)
+    ent = _slot_indices(kick_entries(kicks, s), t0, s)
+    best = None
+    for c in range(p, SLOTS, 4):
+        score, _ = downbeat_score(ki, si, c)
+        key = (score, int(np.sum((ent - c) % SLOTS == 0)))
+        if best is None or key > best[0]:
+            best = (key, c)
+    c = best[1]
     k_first = int(np.floor(-t0 / s))
     k_last = int(np.ceil((duration - t0) / s))
-    best = None
-    for ph in range(4):
-        fb = int(np.floor((k_first - 4 * ph) / SLOTS))
-        nb = (k_last - (fb * SLOTS + 4 * ph)) // SLOTS + 1
-        kk = occupancy(kicks, t0 + 4 * ph * s, s, nb, fb)
-        sn = occupancy(snares, t0 + 4 * ph * s, s, nb, fb)
-        sc = int(kk[:, 0].sum() + sn[:, 4].sum() + sn[:, 12].sum())
-        if best is None or sc > best[0]:
-            best = (sc, ph, fb, nb)
-    _, ph, fb, nb = best
-    return t0 + 4 * ph * s, fb, nb
+    fb = int(np.floor((k_first - c) / SLOTS))
+    nb = (k_last - (fb * SLOTS + c)) // SLOTS + 1
+    return t0 + c * s, fb, nb
+
+
+def bar_repeat(kicks, snares, T: float) -> float:
+    """How well the hits repeat at the bar of beat T: the share of kicks and snares with one of the same
+    drum one bar (4 beats) later within REPEAT_TOL_S, or two bars later (the better of the two, for
+    two-bar patterns), over the hits with that much of the labels after them. Phase-free."""
+    best = 0.0
+    for lag in (4 * T * n for n in REPEAT_BARS):
+        hit = n = 0
+        for times in (kicks, snares):
+            t = np.sort(np.asarray(times, float))
+            if len(t) < 2:
+                continue
+            src = t[t + lag <= t[-1] + REPEAT_TOL_S]
+            if not len(src):
+                continue
+            j = np.clip(np.searchsorted(t, src + lag), 1, len(t) - 1)
+            d = np.minimum(np.abs(t[j] - (src + lag)), np.abs(t[j - 1] - (src + lag)))
+            hit += int(np.sum(d <= REPEAT_TOL_S))
+            n += len(src)
+        if n:
+            best = max(best, hit / n)
+    return best
+
+
+def fold(T: float) -> float:
+    """The beat moved by octaves into 100-200 BPM, so a bar's 16 slots are real 16ths."""
+    while 60 / T < 100:
+        T /= 2
+    while 60 / T >= 200:
+        T *= 2
+    return T
+
+
+def sixteenth_phase(times, T: float) -> float:
+    """A t0 for beat T: the 16th-grid phase (1 ms steps) with the most hits within GRID_TOL_S, moved by their
+    median residual. Off-16ths swung off that grid don't pull it, as they pull a least-squares fit started from
+    another tempo's phase."""
+    t = np.asarray(times, float)
+    s = T / 4
+    cands = np.arange(0.0, s, 0.001)
+    r = (t[None, :] - cands[:, None]) / s
+    near = np.abs(r - np.floor(r + 0.5)) * s <= GRID_TOL_S
+    o = float(cands[int(np.argmax(near.sum(1)))])
+    x = (t - o) / s
+    res = (x - np.floor(x + 0.5)) * s
+    ok = np.abs(res) <= GRID_TOL_S
+    return o + (float(np.median(res[ok])) if ok.any() else 0.0)
+
+
+def three_halves(kicks, snares, T: float, t0: float) -> tuple[float, float, str]:
+    """(T, t0, which): the beat kept ("fit"), or 3/2 or 2/3 of the tempo ("x3/2 tempo", "x2/3 tempo"; moved
+    by octaves into 100-200 BPM) where the hits repeat at that tempo's bar clearly better (bar_repeat, by
+    REPEAT_MARGIN). Swung off-16ths sit near the 16th-triplet grid, so a straight 16th grid at 3/2 the
+    tempo can fit them as well as the true one or better, and the beats can tie too (every beat's last
+    16th swung to the triplet). The bar can't: the pattern repeats every 4 true beats, 6 beats at 3/2 the
+    tempo, so 3/2's bar (and two of them) cuts the pattern. A track in 3/4 or 6/8 would read the other
+    way; the grid is 4/4 (SLOTS), as everywhere here."""
+    times = np.sort(np.concatenate([np.asarray(kicks, float), np.asarray(snares, float)]))
+    keep = bar_repeat(kicks, snares, T)
+    best = (keep, T, t0, "fit")
+    for f, name in ((2 / 3, "x3/2 tempo"), (1.5, "x2/3 tempo")):
+        r = _refine(times, fold(T * f))
+        if r is None or not (60 / 200 <= r[0] <= 60 / 50):
+            continue
+        rep = bar_repeat(kicks, snares, r[0])
+        if rep > keep + REPEAT_MARGIN and rep > best[0]:
+            best = (rep, r[0], sixteenth_phase(times, r[0]), name)
+    return best[1], best[2], best[3]
+
+
+def meter(kicks, snares, tempo_hint: float | None = None) -> dict:
+    """fit_grid's beat and 16th phase on the kicks and snares, checked against a 3/2 lock (three_halves),
+    in 100-200 BPM: fit_grid's keys (T, t0, on16, res_ms_median) and `which` tempo was kept ("fit",
+    "x3/2 tempo", "x2/3 tempo"). ValueError when there's too little to fit."""
+    g = fit_grid(list(kicks) + list(snares), tempo_hint)
+    T, t0, which = three_halves(kicks, snares, g["T"], g["t0"])
+    T = fold(T)
+    _, on, res = _grid_score(np.asarray(sorted(list(kicks) + list(snares)), float), T, t0)
+    return {"T": float(T), "t0": float(t0), "on16": on, "res_ms_median": float(np.median(np.abs(res)) * 1000),
+            "which": which}
 
 
 def track_grid(kicks, snares, duration: float, tempo_hint: float | None = None) -> dict:
-    """The grid from ADTOF's own kicks and snares, in the suspect map's `grid` units (beat_s, origin_s)."""
-    g = fit_grid(list(kicks) + list(snares), tempo_hint)
+    """The grid of a track's kicks and snares, in the suspect map's `grid` units (beat_s, origin_s): the
+    tempo (meter: fit_grid, checked against a 3/2 lock) and bar 1 (bar_phase)."""
+    g = meter(kicks, snares, tempo_hint)
     origin, _, nb = bar_phase(kicks, snares, g["T"], g["t0"], duration)
     return {"bpm": round(60.0 / g["T"], 4), "beat_s": round(g["T"], 6), "origin_s": round(origin, 4),
             "fit_within_12ms": round(g["on16"], 3), "fit_residual_ms_median": round(g["res_ms_median"], 2),

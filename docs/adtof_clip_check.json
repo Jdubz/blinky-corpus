@@ -2,23 +2,37 @@
  "stride_s": 30.0,
  "summary": {
   "clips": 68,
-  "gate_agrees": 51,
+  "gate_agrees": 52,
   "gate_full_vs_clip": {
-   "True/True": 39,
-   "True/False": 13,
+   "True/True": 40,
+   "True/False": 12,
    "False/True": 4,
    "False/False": 12
   },
   "gate_flip_reasons": {
    "the 30% cap": 6,
-   "top slot < 60%": 7,
-   "passed": 4
+   "passed": 4,
+   "top slot < 60%": 6
   },
-  "tempo_within_0.5pct": 62,
+  "tempo_within_0.5pct": 68,
   "v0_edge_parity_min": 0.977,
-  "decisions_agree_pooled": 0.904,
-  "decisions_agree_when_both_gated": 0.968,
+  "decisions_agree_pooled": 0.908,
+  "decisions_agree_when_both_gated": 0.972,
   "snare_f": {
+   "afrobeat-feelgood-groove": {
+    "clips": 5,
+    "gated_clips": 3,
+    "v0": 0.804,
+    "v2_full": 0.696,
+    "v2_clip": 0.753
+   },
+   "amapiano-vibez": {
+    "clips": 8,
+    "gated_clips": 8,
+    "v0": 0.971,
+    "v2_full": 0.941,
+    "v2_clip": 0.947
+   },
    "dnb-energetic-breakbeat": {
     "clips": 4,
     "gated_clips": 2,
@@ -31,7 +45,7 @@
     "gated_clips": 3,
     "v0": 0.794,
     "v2_full": 0.9,
-    "v2_clip": 0.9
+    "v2_clip": 0.906
    },
    "dubstep-edm-halftime": {
     "clips": 3,
@@ -49,10 +63,24 @@
    },
    "reggaeton-fuego-lento": {
     "clips": 3,
-    "gated_clips": 2,
+    "gated_clips": 1,
     "v0": 0.871,
     "v2_full": 0.92,
-    "v2_clip": 0.869
+    "v2_clip": 0.857
+   },
+   "techno-deep-ambience": {
+    "clips": 4,
+    "gated_clips": 2,
+    "v0": 0.658,
+    "v2_full": 0.676,
+    "v2_clip": 0.658
+   },
+   "techno-dub-groove": {
+    "clips": 3,
+    "gated_clips": 0,
+    "v0": 0.54,
+    "v2_full": 0.54,
+    "v2_clip": 0.54
    },
    "techno-machine-drum": {
     "clips": 4,
@@ -61,12 +89,33 @@
     "v2_full": 0.563,
     "v2_clip": 0.554
    },
+   "techno-minimal-01": {
+    "clips": 4,
+    "gated_clips": 4,
+    "v0": 0.67,
+    "v2_full": 0.681,
+    "v2_clip": 0.694
+   },
+   "techno-minimal-emotion": {
+    "clips": 4,
+    "gated_clips": 2,
+    "v0": 0.701,
+    "v2_full": 0.701,
+    "v2_clip": 0.744
+   },
    "trance-goa-mantra": {
     "clips": 3,
     "gated_clips": 2,
     "v0": 0.887,
     "v2_full": 0.986,
     "v2_clip": 0.928
+   },
+   "trance-infected-vibes": {
+    "clips": 3,
+    "gated_clips": 2,
+    "v0": 0.483,
+    "v2_full": 0.545,
+    "v2_clip": 0.492
    },
    "trance-party": {
     "clips": 3,
@@ -76,11 +125,11 @@
     "v2_clip": 0.555
    },
    "all complete": {
-    "clips": 26,
-    "gated_clips": 15,
-    "v0": 0.747,
-    "v2_full": 0.823,
-    "v2_clip": 0.791
+    "clips": 57,
+    "gated_clips": 35,
+    "v0": 0.779,
+    "v2_full": 0.794,
+    "v2_clip": 0.788
    }
   }
  },
@@ -88,7 +137,7 @@
   {
    "track": "afrobeat-feelgood-groove",
    "start_s": 0.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -97,12 +146,25 @@
    "fit_within_12ms_clip": 0.972,
    "v0_edge_parity": 1.0,
    "candidates": 54,
-   "decisions_agree": 0.9074074074074074
+   "decisions_agree": 0.9074074074074074,
+   "human": 56,
+   "v0": [
+    42,
+    53
+   ],
+   "v2_full": [
+    38,
+    39
+   ],
+   "v2_clip": [
+    36,
+    40
+   ]
   },
   {
    "track": "afrobeat-feelgood-groove",
    "start_s": 30.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": false,
    "gate_clip_reason": "failed: it would flag 22/63 snares (> 30%)",
@@ -111,12 +173,25 @@
    "fit_within_12ms_clip": 0.907,
    "v0_edge_parity": 1.0,
    "candidates": 65,
-   "decisions_agree": 0.6615384615384615
+   "decisions_agree": 0.6615384615384615,
+   "human": 76,
+   "v0": [
+    62,
+    63
+   ],
+   "v2_full": [
+    45,
+    45
+   ],
+   "v2_clip": [
+    62,
+    63
+   ]
   },
   {
    "track": "afrobeat-feelgood-groove",
    "start_s": 60.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -125,12 +200,25 @@
    "fit_within_12ms_clip": 0.992,
    "v0_edge_parity": 1.0,
    "candidates": 67,
-   "decisions_agree": 0.9701492537313433
+   "decisions_agree": 0.9701492537313433,
+   "human": 77,
+   "v0": [
+    60,
+    63
+   ],
+   "v2_full": [
+    41,
+    41
+   ],
+   "v2_clip": [
+    42,
+    43
+   ]
   },
   {
    "track": "afrobeat-feelgood-groove",
    "start_s": 90.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": false,
    "gate_clip_reason": "failed: it would flag 25/42 snares (> 30%)",
@@ -139,12 +227,25 @@
    "fit_within_12ms_clip": 0.977,
    "v0_edge_parity": 0.9767441860465116,
    "candidates": 48,
-   "decisions_agree": 0.5416666666666666
+   "decisions_agree": 0.5416666666666666,
+   "human": 81,
+   "v0": [
+    42,
+    43
+   ],
+   "v2_full": [
+    32,
+    32
+   ],
+   "v2_clip": [
+    41,
+    42
+   ]
   },
   {
    "track": "afrobeat-feelgood-groove",
    "start_s": 120.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -153,12 +254,25 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 64,
-   "decisions_agree": 0.90625
+   "decisions_agree": 0.90625,
+   "human": 76,
+   "v0": [
+    53,
+    56
+   ],
+   "v2_full": [
+    40,
+    40
+   ],
+   "v2_clip": [
+    44,
+    44
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 0.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -167,12 +281,25 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 61,
-   "decisions_agree": 0.9344262295081968
+   "decisions_agree": 0.9344262295081968,
+   "human": 57,
+   "v0": [
+    53,
+    53
+   ],
+   "v2_full": [
+    57,
+    61
+   ],
+   "v2_clip": [
+    57,
+    57
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 30.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -181,26 +308,52 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 69,
-   "decisions_agree": 0.9855072463768116
+   "decisions_agree": 0.9855072463768116,
+   "human": 68,
+   "v0": [
+    64,
+    65
+   ],
+   "v2_full": [
+    62,
+    66
+   ],
+   "v2_clip": [
+    63,
+    67
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 60.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
-   "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.41 of the bars (< 0.6)",
+   "gate_clip": true,
+   "gate_clip_reason": "passed",
    "bpm_full": 113.0001,
-   "bpm_clip": 169.5089,
-   "fit_within_12ms_clip": 0.807,
+   "bpm_clip": 113.0044,
+   "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 75,
-   "decisions_agree": 0.96
+   "decisions_agree": 0.9866666666666667,
+   "human": 74,
+   "v0": [
+    74,
+    74
+   ],
+   "v2_full": [
+    72,
+    73
+   ],
+   "v2_clip": [
+    72,
+    72
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 90.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -209,26 +362,52 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 71,
-   "decisions_agree": 0.9859154929577465
+   "decisions_agree": 0.9859154929577465,
+   "human": 71,
+   "v0": [
+    66,
+    68
+   ],
+   "v2_full": [
+    66,
+    68
+   ],
+   "v2_clip": [
+    66,
+    69
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 120.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
-   "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.38 of the bars (< 0.6)",
+   "gate_clip": true,
+   "gate_clip_reason": "passed",
    "bpm_full": 113.0001,
-   "bpm_clip": 169.3972,
-   "fit_within_12ms_clip": 0.711,
+   "bpm_clip": 113.0253,
+   "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 78,
-   "decisions_agree": 0.8461538461538461
+   "decisions_agree": 0.9743589743589743,
+   "human": 73,
+   "v0": [
+    73,
+    75
+   ],
+   "v2_full": [
+    65,
+    69
+   ],
+   "v2_clip": [
+    67,
+    71
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 150.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -237,12 +416,25 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 85,
-   "decisions_agree": 0.9764705882352941
+   "decisions_agree": 0.9764705882352941,
+   "human": 76,
+   "v0": [
+    76,
+    80
+   ],
+   "v2_full": [
+    68,
+    75
+   ],
+   "v2_clip": [
+    67,
+    73
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 180.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -251,12 +443,25 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 90,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 81,
+   "v0": [
+    81,
+    87
+   ],
+   "v2_full": [
+    79,
+    88
+   ],
+   "v2_clip": [
+    79,
+    88
+   ]
   },
   {
    "track": "amapiano-vibez",
    "start_s": 210.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -265,7 +470,20 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 62,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 62,
+   "v0": [
+    58,
+    58
+   ],
+   "v2_full": [
+    60,
+    62
+   ],
+   "v2_clip": [
+    60,
+    62
+   ]
   },
   {
    "track": "breakbeat-background",
@@ -279,7 +497,7 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 60,
-   "decisions_agree": 1.0
+   "decisions_agree": 0.9833333333333333
   },
   {
    "track": "breakbeat-background",
@@ -315,7 +533,7 @@
    "complete": false,
    "gate_full": false,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.54 of the bars (< 0.6)",
+   "gate_clip_reason": "failed: the top snare slot is in 0.57 of the bars (< 0.6)",
    "bpm_full": 190.0024,
    "bpm_clip": 190.0184,
    "fit_within_12ms_clip": 1.0,
@@ -497,8 +715,8 @@
    "bpm_clip": 170.9985,
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
-   "candidates": 80,
-   "decisions_agree": 0.85,
+   "candidates": 79,
+   "decisions_agree": 0.8734177215189873,
    "human": 64,
    "v0": [
     55,
@@ -510,7 +728,7 @@
    ],
    "v2_clip": [
     60,
-    66
+    64
    ]
   },
   {
@@ -784,7 +1002,7 @@
    "fit_within_12ms_clip": 0.81,
    "v0_edge_parity": 1.0,
    "candidates": 37,
-   "decisions_agree": 0.972972972972973,
+   "decisions_agree": 1.0,
    "human": 27,
    "v0": [
     27,
@@ -796,7 +1014,7 @@
    ],
    "v2_clip": [
     26,
-    35
+    36
    ]
   },
   {
@@ -805,7 +1023,7 @@
    "complete": true,
    "gate_full": true,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.53 of the bars (< 0.6)",
+   "gate_clip_reason": "failed: the top snare slot is in 0.57 of the bars (< 0.6)",
    "bpm_full": 184.0178,
    "bpm_clip": 184.0571,
    "fit_within_12ms_clip": 0.838,
@@ -831,14 +1049,14 @@
    "start_s": 60.0,
    "complete": true,
    "gate_full": true,
-   "gate_clip": true,
-   "gate_clip_reason": "passed",
+   "gate_clip": false,
+   "gate_clip_reason": "failed: the top snare slot is in 0.59 of the bars (< 0.6)",
    "bpm_full": 184.0178,
    "bpm_clip": 184.0002,
    "fit_within_12ms_clip": 0.823,
    "v0_edge_parity": 1.0,
-   "candidates": 32,
-   "decisions_agree": 0.84375,
+   "candidates": 29,
+   "decisions_agree": 0.7931034482758621,
    "human": 23,
    "v0": [
     23,
@@ -850,27 +1068,40 @@
    ],
    "v2_clip": [
     23,
-    28
+    29
    ]
   },
   {
    "track": "techno-deep-ambience",
    "start_s": 0.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.53 of the bars (< 0.6)",
+   "gate_clip_reason": "failed: the top snare slot is in 0.50 of the bars (< 0.6)",
    "bpm_full": 125.0001,
    "bpm_clip": 125.0,
    "fit_within_12ms_clip": 0.988,
    "v0_edge_parity": 1.0,
    "candidates": 22,
-   "decisions_agree": 0.5454545454545454
+   "decisions_agree": 0.5454545454545454,
+   "human": 0,
+   "v0": [
+    0,
+    20
+   ],
+   "v2_full": [
+    0,
+    14
+   ],
+   "v2_clip": [
+    0,
+    20
+   ]
   },
   {
    "track": "techno-deep-ambience",
    "start_s": 30.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -879,12 +1110,25 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 30,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 38,
+   "v0": [
+    30,
+    30
+   ],
+   "v2_full": [
+    30,
+    30
+   ],
+   "v2_clip": [
+    30,
+    30
+   ]
   },
   {
    "track": "techno-deep-ambience",
    "start_s": 60.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -893,26 +1137,52 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 30,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 22,
+   "v0": [
+    18,
+    29
+   ],
+   "v2_full": [
+    18,
+    29
+   ],
+   "v2_clip": [
+    18,
+    29
+   ]
   },
   {
    "track": "techno-deep-ambience",
    "start_s": 90.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.14 of the bars (< 0.6)",
+   "gate_clip_reason": "failed: the top snare slot is in 0.40 of the bars (< 0.6)",
    "bpm_full": 125.0001,
-   "bpm_clip": 187.5,
+   "bpm_clip": 125.0,
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 10,
-   "decisions_agree": 0.6
+   "decisions_agree": 0.6,
+   "human": 0,
+   "v0": [
+    0,
+    7
+   ],
+   "v2_full": [
+    0,
+    9
+   ],
+   "v2_clip": [
+    0,
+    7
+   ]
   },
   {
    "track": "techno-dub-groove",
    "start_s": 0.0,
-   "complete": false,
+   "complete": true,
    "gate_full": false,
    "gate_clip": false,
    "gate_clip_reason": "failed: the top snare slot is in 0.31 of the bars (< 0.6)",
@@ -921,35 +1191,74 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 13,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 0,
+   "v0": [
+    0,
+    13
+   ],
+   "v2_full": [
+    0,
+    13
+   ],
+   "v2_clip": [
+    0,
+    13
+   ]
   },
   {
    "track": "techno-dub-groove",
    "start_s": 30.0,
-   "complete": false,
+   "complete": true,
    "gate_full": false,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.38 of the bars (< 0.6)",
+   "gate_clip_reason": "failed: the top snare slot is in 0.35 of the bars (< 0.6)",
    "bpm_full": 123.0017,
    "bpm_clip": 123.01,
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 17,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 15,
+   "v0": [
+    12,
+    17
+   ],
+   "v2_full": [
+    12,
+    17
+   ],
+   "v2_clip": [
+    12,
+    17
+   ]
   },
   {
    "track": "techno-dub-groove",
    "start_s": 60.0,
-   "complete": false,
+   "complete": true,
    "gate_full": false,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.44 of the bars (< 0.6)",
+   "gate_clip_reason": "failed: the top snare slot is in 0.41 of the bars (< 0.6)",
    "bpm_full": 123.0017,
    "bpm_clip": 123.0026,
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 19,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 36,
+   "v0": [
+    15,
+    19
+   ],
+   "v2_full": [
+    15,
+    19
+   ],
+   "v2_clip": [
+    15,
+    19
+   ]
   },
   {
    "track": "techno-machine-drum",
@@ -1062,7 +1371,7 @@
   {
    "track": "techno-minimal-01",
    "start_s": 0.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -1071,12 +1380,25 @@
    "fit_within_12ms_clip": 0.917,
    "v0_edge_parity": 1.0,
    "candidates": 60,
-   "decisions_agree": 0.9166666666666666
+   "decisions_agree": 0.9166666666666666,
+   "human": 32,
+   "v0": [
+    32,
+    56
+   ],
+   "v2_full": [
+    32,
+    58
+   ],
+   "v2_clip": [
+    32,
+    53
+   ]
   },
   {
    "track": "techno-minimal-01",
    "start_s": 30.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -1085,12 +1407,25 @@
    "fit_within_12ms_clip": 0.938,
    "v0_edge_parity": 1.0,
    "candidates": 72,
-   "decisions_agree": 0.9861111111111112
+   "decisions_agree": 0.9861111111111112,
+   "human": 32,
+   "v0": [
+    32,
+    70
+   ],
+   "v2_full": [
+    32,
+    65
+   ],
+   "v2_clip": [
+    32,
+    64
+   ]
   },
   {
    "track": "techno-minimal-01",
    "start_s": 60.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -1099,12 +1434,25 @@
    "fit_within_12ms_clip": 0.98,
    "v0_edge_parity": 1.0,
    "candidates": 66,
-   "decisions_agree": 0.9848484848484849
+   "decisions_agree": 0.9848484848484849,
+   "human": 32,
+   "v0": [
+    32,
+    63
+   ],
+   "v2_full": [
+    32,
+    64
+   ],
+   "v2_clip": [
+    32,
+    63
+   ]
   },
   {
    "track": "techno-minimal-01",
    "start_s": 90.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -1113,63 +1461,128 @@
    "fit_within_12ms_clip": 0.891,
    "v0_edge_parity": 1.0,
    "candidates": 67,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 32,
+   "v0": [
+    32,
+    65
+   ],
+   "v2_full": [
+    32,
+    61
+   ],
+   "v2_clip": [
+    32,
+    61
+   ]
   },
   {
    "track": "techno-minimal-emotion",
    "start_s": 0.0,
-   "complete": false,
+   "complete": true,
    "gate_full": false,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.12 of the bars (< 0.6)",
-   "bpm_full": 191.9915,
+   "gate_clip_reason": "failed: the top snare slot is in 0.13 of the bars (< 0.6)",
+   "bpm_full": 128.0015,
    "bpm_clip": 127.9955,
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 3,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 1,
+   "v0": [
+    1,
+    3
+   ],
+   "v2_full": [
+    1,
+    3
+   ],
+   "v2_clip": [
+    1,
+    3
+   ]
   },
   {
    "track": "techno-minimal-emotion",
    "start_s": 30.0,
-   "complete": false,
+   "complete": true,
    "gate_full": false,
    "gate_clip": false,
-   "gate_clip_reason": "failed: the top snare slot is in 0.16 of the bars (< 0.6)",
-   "bpm_full": 191.9915,
-   "bpm_clip": 191.9681,
-   "fit_within_12ms_clip": 0.889,
+   "gate_clip_reason": "failed: the top snare slot is in 0.50 of the bars (< 0.6)",
+   "bpm_full": 128.0015,
+   "bpm_clip": 128.0165,
+   "fit_within_12ms_clip": 0.594,
    "v0_edge_parity": 1.0,
    "candidates": 17,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 18,
+   "v0": [
+    16,
+    17
+   ],
+   "v2_full": [
+    16,
+    17
+   ],
+   "v2_clip": [
+    16,
+    17
+   ]
   },
   {
    "track": "techno-minimal-emotion",
    "start_s": 60.0,
-   "complete": false,
+   "complete": true,
    "gate_full": false,
    "gate_clip": true,
    "gate_clip_reason": "passed",
-   "bpm_full": 191.9915,
+   "bpm_full": 128.0015,
    "bpm_clip": 128.0057,
    "fit_within_12ms_clip": 0.791,
    "v0_edge_parity": 1.0,
    "candidates": 54,
-   "decisions_agree": 0.7407407407407407
+   "decisions_agree": 0.7407407407407407,
+   "human": 28,
+   "v0": [
+    28,
+    54
+   ],
+   "v2_full": [
+    28,
+    54
+   ],
+   "v2_clip": [
+    28,
+    40
+   ]
   },
   {
    "track": "techno-minimal-emotion",
    "start_s": 90.0,
-   "complete": false,
+   "complete": true,
    "gate_full": false,
    "gate_clip": true,
    "gate_clip_reason": "passed",
-   "bpm_full": 191.9915,
+   "bpm_full": 128.0015,
    "bpm_clip": 128.0162,
    "fit_within_12ms_clip": 0.906,
    "v0_edge_parity": 1.0,
    "candidates": 43,
-   "decisions_agree": 0.7906976744186046
+   "decisions_agree": 0.7906976744186046,
+   "human": 18,
+   "v0": [
+    17,
+    38
+   ],
+   "v2_full": [
+    17,
+    38
+   ],
+   "v2_clip": [
+    16,
+    39
+   ]
   },
   {
    "track": "trance-goa-mantra",
@@ -1255,7 +1668,7 @@
   {
    "track": "trance-infected-vibes",
    "start_s": 0.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -1264,12 +1677,25 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 59,
-   "decisions_agree": 0.8813559322033898
+   "decisions_agree": 0.8813559322033898,
+   "human": 16,
+   "v0": [
+    16,
+    48
+   ],
+   "v2_full": [
+    16,
+    48
+   ],
+   "v2_clip": [
+    16,
+    43
+   ]
   },
   {
    "track": "trance-infected-vibes",
    "start_s": 30.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": false,
    "gate_clip_reason": "failed: it would flag 37/101 snares (> 30%)",
@@ -1278,12 +1704,25 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 106,
-   "decisions_agree": 0.6226415094339622
+   "decisions_agree": 0.6226415094339622,
+   "human": 22,
+   "v0": [
+    22,
+    101
+   ],
+   "v2_full": [
+    22,
+    71
+   ],
+   "v2_clip": [
+    22,
+    101
+   ]
   },
   {
    "track": "trance-infected-vibes",
    "start_s": 60.0,
-   "complete": false,
+   "complete": true,
    "gate_full": true,
    "gate_clip": true,
    "gate_clip_reason": "passed",
@@ -1292,7 +1731,20 @@
    "fit_within_12ms_clip": 1.0,
    "v0_edge_parity": 1.0,
    "candidates": 52,
-   "decisions_agree": 1.0
+   "decisions_agree": 1.0,
+   "human": 26,
+   "v0": [
+    26,
+    52
+   ],
+   "v2_full": [
+    26,
+    52
+   ],
+   "v2_clip": [
+    26,
+    52
+   ]
   },
   {
    "track": "trance-party",
