@@ -204,15 +204,17 @@ def test_seed_files_are_seeds_never_labels(path):
     human file's section keys (so nothing can take it for the owner's markers)."""
     d = json.loads(path.read_text())
     assert d["schema"] == S.SCHEMA and d["track"] == path.stem
-    assert (ROOT / "edm" / f"{path.stem}.mp3").is_file()
     assert "sections" not in d and "sections_reviewed" not in d
-    human = json.loads((ROOT / "edm" / "drums_human" / f"{path.stem}.drums.json").read_text())
+    # Its track or human file may be gone (an owner's revert): the check reports that, and so does this.
+    duration = json.loads((ROOT / "edm" / "track_manifest.json").read_text()).get(path.stem, {}).get("duration")
+    if not (ROOT / "edm" / f"{path.stem}.mp3").is_file() or duration is None:
+        pytest.skip(f"{path.stem}: no track any more")
     bar = 4 * d["grid"]["beat_s"]
     times = [s["time"] for s in d["seeds"]]
     assert times == sorted(set(times))
     for s in d["seeds"]:
         assert set(s) == {"time", "bar", "type", "why"}
-        assert 0 <= s["time"] <= human["duration"]
+        assert 0 <= s["time"] <= duration
         assert s["time"] == pytest.approx(d["grid"]["origin_s"] + (s["bar"] - 1) * bar, abs=1e-3)
         assert s["type"] in TYPES and s["why"] and set(s["why"]) <= set(S.RULES)
         assert s["type"] is None or "kicks" in s["why"]
