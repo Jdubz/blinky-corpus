@@ -13,8 +13,10 @@ against the bars around it:
    (60-200 BPM) plus the --tempo-hint multiples. Each is refined by least squares of the event
    times on their nearest 16th-note index (a metronome fit). The winner has the largest share of
    events within 12 ms of the 16th grid, less that share's chance rate. It is then moved by
-   octaves into 100-200 BPM, so a bar's 16 slots are real 16ths. Bars start at the phase with
-   the most kicks on slot 0 and snares on 4 and 12.
+   octaves into 100-200 BPM, so a bar's 16 slots are real 16ths, and checked against a 3/2 lock
+   at the bar (blinky_scoring.adtof_refine.meter). The beats are the 16th phase holding the most
+   onsets, and bars start on the beat with the most kicks on 1 and, where the snares are a
+   backbeat, snares on 2 and 4 (adtof_refine.bar_phase).
 2. Per bar and slot:
    - which classes the mix-ADTOF and stem-ADTOF labels put there (nearest slot, within 0.4 slot);
    - the strongest attack in the kick and snare bands (30-150 Hz, 150 Hz-5 kHz) of the mix or
@@ -80,7 +82,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # The grid and the bar phase are blinky_scoring's (one copy with adtof_post.py and the training labels).
-from blinky_scoring.adtof_refine import bar_phase, fit_grid  # noqa: E402
+from blinky_scoring.adtof_refine import bar_phase, meter  # noqa: E402
 from blinky_scoring.adtof_refine import occupancy as _occupancy  # noqa: E402
 
 SLOTS = 16
@@ -160,7 +162,7 @@ def _robust_z(x: np.ndarray) -> np.ndarray:
 
 
 def analyse(mix: dict, stem: dict, feats, duration: float, tempo_hint: float | None = None):
-    g = fit_grid(mix["kick"] + mix["snare"], tempo_hint)
+    g = meter(mix["kick"], mix["snare"], tempo_hint)
     s, t0 = g["T"] / 4, g["t0"]
     origin, fb, nb = bar_phase(mix["kick"], mix["snare"], g["T"], t0, duration)
 

@@ -27,24 +27,24 @@
  "grid": {
   "bpm": 115.9994,
   "beat_s": 0.517244,
-  "origin_s": 0.0243,
+  "origin_s": 0.283,
   "slots_per_bar": 16,
   "fit_within_12ms": 0.973,
   "fit_residual_ms_median": 2.18
  },
  "bars": 74,
  "seeds": [
-  {"time": 6.2312, "bar": 4, "type": null, "why": ["pattern"]},
-  {"time": 10.3692, "bar": 6, "type": null, "why": ["pattern"]},
-  {"time": 37.2659, "bar": 19, "type": null, "why": ["pattern"]},
-  {"time": 43.4728, "bar": 22, "type": null, "why": ["pattern"]},
-  {"time": 51.7487, "bar": 26, "type": null, "why": ["pattern"]},
-  {"time": 55.8867, "bar": 28, "type": null, "why": ["pattern"]},
-  {"time": 97.2662, "bar": 48, "type": null, "why": ["pattern"]},
-  {"time": 101.4041, "bar": 50, "type": null, "why": ["pattern"]},
-  {"time": 109.68, "bar": 54, "type": null, "why": ["pattern"]},
-  {"time": 113.818, "bar": 56, "type": null, "why": ["pattern"]},
-  {"time": 144.8526, "bar": 71, "type": null, "why": ["harmony"]},
-  {"time": 146.9216, "bar": 72, "type": null, "why": ["pattern"]}
+  {"time": 6.4899, "bar": 4, "type": null, "why": ["pattern"]},
+  {"time": 10.6279, "bar": 6, "type": null, "why": ["pattern"]},
+  {"time": 37.5246, "bar": 19, "type": null, "why": ["pattern"]},
+  {"time": 43.7315, "bar": 22, "type": null, "why": ["pattern"]},
+  {"time": 52.0074, "bar": 26, "type": null, "why": ["pattern"]},
+  {"time": 56.1454, "bar": 28, "type": null, "why": ["pattern"]},
+  {"time": 97.5249, "bar": 48, "type": null, "why": ["pattern"]},
+  {"time": 101.6628, "bar": 50, "type": null, "why": ["pattern"]},
+  {"time": 109.9387, "bar": 54, "type": null, "why": ["pattern"]},
+  {"time": 114.0767, "bar": 56, "type": null, "why": ["pattern"]},
+  {"time": 145.1113, "bar": 71, "type": null, "why": ["harmony"]},
+  {"time": 147.1803, "bar": 72, "type": null, "why": ["pattern"]}
  ]
 }

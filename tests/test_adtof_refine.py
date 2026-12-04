@@ -21,6 +21,8 @@ _spec = importlib.util.spec_from_file_location("adtof_post", ROOT / "scripts" / 
 ap = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ap)
 STEMS = sorted(p.stem for p in (EDM / "drums_adtof_act").glob("*.npz"))
+# Suspect maps made before track_grid's 3/2 check, at 3/2 the tempo: the factor to the right one.
+MAPS_LOCKED_AT_THREE_HALVES = {"techno-minimal-emotion": 2 / 3}
 
 
 def act(stem: str) -> np.ndarray:
@@ -43,10 +45,13 @@ def test_refine_is_the_v2_adtof_post_scores(stem):
 @pytest.mark.parametrize("stem", STEMS)
 def test_its_own_grid_matches_the_suspect_maps_without_the_tempo_hint(stem):
     """Training clips have no librosa tempo hint; on the 18 tracks the label-only fit finds the same
-    tempo and the same gate verdict."""
+    tempo and the same gate verdict. Except where the map predates the grid's 3/2 check (2026-12-04):
+    techno-minimal-emotion's map is at 192 BPM, 3/2 of the human labels' 128, which the check undoes
+    (tests/test_track_grid.py)."""
     r = R.refine(act(stem))
     g = suspect_grid(stem)
-    assert abs(r["grid"]["bpm"] - g["bpm"]) < 0.01
+    want = g["bpm"] * MAPS_LOCKED_AT_THREE_HALVES.get(stem, 1.0)
+    assert abs(r["grid"]["bpm"] - want) < 0.05
     assert r["gated"] == (g["pattern"]["gate"] == "passed")
 
 

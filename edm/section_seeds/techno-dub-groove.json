@@ -27,13 +27,13 @@
  "grid": {
   "bpm": 123.0,
   "beat_s": 0.487805,
-  "origin_s": 1.4226,
+  "origin_s": 0.0811,
   "slots_per_bar": 16,
   "fit_within_12ms": 1.0,
   "fit_residual_ms_median": 2.14
  },
- "bars": 51,
+ "bars": 52,
  "seeds": [
-  {"time": 93.1299, "bar": 48, "type": null, "why": ["pattern"]}
+  {"time": 93.7397, "bar": 49, "type": null, "why": ["pattern", "harmony"]}
  ]
 }

@@ -44,7 +44,7 @@ def _track(snare_gap=range(0, 0)):
 
 def test_grid_recovers_tempo_and_phase():
     mix, _, _ = _track()
-    g = ds.fit_grid(mix["kick"] + mix["snare"], tempo_hint=BPM / 2)
+    g = ds.meter(mix["kick"], mix["snare"], tempo_hint=BPM / 2)
     assert g["T"] == pytest.approx(BEAT, rel=1e-4)
     assert g["on16"] == 1.0
 
