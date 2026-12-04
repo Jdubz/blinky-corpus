@@ -51,6 +51,8 @@ A human file may carry the track's section markers: where its musical sections a
 
 The checks keep only the shape (sorted, in range, 4 decimals, a known type or null, a true/false flag, the cap). Nothing judges where the markers are. The scorer's drum loader (`blinky_scoring.drum_scoring`) and every other reader of these files ignore both keys.
 
+**Seed markers** are not in the human file. They live in `edm/section_seeds/<stem>.json` (`scripts/section_seeds.py`): suggestions from the kick and snare labels and the harmony that the page draws hollow, and that become markers only when someone accepts one (an ordinary `section_add`). They never set `sections_reviewed`. Studies read section starts with `blinky_scoring.sections.load_reviewed_sections`, which takes only files with `"sections_reviewed": true`, skips and lists every other track, and never reads a seed.
+
 A `labels/` branch may change nothing but human label files (`--only-labels`). A file that fails is left out of the batch, and a batch that fails CI stays open for the owner.
 
 Partial progress is fine: the scorer uses a human file only once it's `complete`. The owner's `labels-override` PR label allows deleting a human file on ordinary PRs. Git history is the undo: revert on `main`, and the labels service takes `main`'s version.

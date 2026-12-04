@@ -1,0 +1,47 @@
+{
+ "schema": 1,
+ "track": "dubstep-edm-halftime",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/dubstep-edm-halftime.drums.json",
+  "labels_fingerprint": "de41fb4f4a116e22baf52b601d326fd9be869a00980a7cd6550351e06d0db49a",
+  "labels_complete": true,
+  "audio_sha256": "2877b1c0a77047abb158031bea151954afee243fad44e740d62e39935abda24e"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 179.999,
+  "beat_s": 0.333335,
+  "origin_s": -0.0657,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 0.981,
+  "fit_residual_ms_median": 0.5
+ },
+ "bars": 88,
+ "seeds": [
+  {"time": 10.601, "bar": 9, "type": null, "why": ["pattern"]},
+  {"time": 29.2678, "bar": 23, "type": null, "why": ["pattern"]},
+  {"time": 31.9345, "bar": 25, "type": null, "why": ["pattern"]},
+  {"time": 50.6012, "bar": 39, "type": null, "why": ["pattern"]},
+  {"time": 53.2679, "bar": 41, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 63.9346, "bar": 49, "type": "drop", "why": ["pattern", "kicks"]},
+  {"time": 82.6014, "bar": 63, "type": null, "why": ["pattern"]},
+  {"time": 85.2681, "bar": 65, "type": null, "why": ["pattern"]},
+  {"time": 103.9348, "bar": 79, "type": "breakdown", "why": ["pattern", "kicks"]}
+ ]
+}

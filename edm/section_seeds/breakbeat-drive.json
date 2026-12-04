@@ -1,0 +1,63 @@
+{
+ "schema": 1,
+ "track": "breakbeat-drive",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/breakbeat-drive.drums.json",
+  "labels_fingerprint": "097472aad740f8ab968555ae7a6112ea5e5f155e19fce40b2ac64271ce667052",
+  "labels_complete": false,
+  "audio_sha256": "089d5a0d970a1e5b70f417352a786c0f5a53e58a8f1699b37576505a7380dd62"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 190.0013,
+  "beat_s": 0.315787,
+  "origin_s": 0.3418,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 0.996,
+  "fit_residual_ms_median": 1.01
+ },
+ "bars": 86,
+ "seeds": [
+  {"time": 1.6049, "bar": 2, "type": null, "why": ["pattern"]},
+  {"time": 9.1838, "bar": 8, "type": null, "why": ["pattern"]},
+  {"time": 11.7101, "bar": 10, "type": null, "why": ["pattern"]},
+  {"time": 14.2364, "bar": 12, "type": null, "why": ["pattern"]},
+  {"time": 16.7627, "bar": 14, "type": null, "why": ["pattern"]},
+  {"time": 19.289, "bar": 16, "type": null, "why": ["pattern"]},
+  {"time": 21.8153, "bar": 18, "type": null, "why": ["pattern"]},
+  {"time": 42.0257, "bar": 34, "type": null, "why": ["pattern"]},
+  {"time": 45.8151, "bar": 37, "type": null, "why": ["pattern"]},
+  {"time": 48.3414, "bar": 39, "type": null, "why": ["pattern"]},
+  {"time": 57.1835, "bar": 46, "type": null, "why": ["pattern"]},
+  {"time": 59.7098, "bar": 48, "type": null, "why": ["pattern"]},
+  {"time": 62.2361, "bar": 50, "type": null, "why": ["pattern"]},
+  {"time": 67.2886, "bar": 54, "type": null, "why": ["pattern"]},
+  {"time": 69.8149, "bar": 56, "type": null, "why": ["pattern"]},
+  {"time": 72.3412, "bar": 58, "type": null, "why": ["pattern"]},
+  {"time": 76.1307, "bar": 61, "type": null, "why": ["pattern"]},
+  {"time": 78.657, "bar": 63, "type": null, "why": ["pattern"]},
+  {"time": 86.2359, "bar": 69, "type": null, "why": ["pattern"]},
+  {"time": 90.0253, "bar": 72, "type": null, "why": ["pattern"]},
+  {"time": 92.5516, "bar": 74, "type": null, "why": ["pattern"]},
+  {"time": 97.6042, "bar": 78, "type": null, "why": ["pattern"]},
+  {"time": 100.1305, "bar": 80, "type": null, "why": ["pattern"]},
+  {"time": 102.6568, "bar": 82, "type": null, "why": ["pattern"]},
+  {"time": 105.1831, "bar": 84, "type": null, "why": ["pattern"]}
+ ]
+}

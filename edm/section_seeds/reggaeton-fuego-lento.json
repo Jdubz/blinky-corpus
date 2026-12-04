@@ -1,0 +1,54 @@
+{
+ "schema": 1,
+ "track": "reggaeton-fuego-lento",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/reggaeton-fuego-lento.drums.json",
+  "labels_fingerprint": "bc4dcb1aeb28ef278ce28bd366ec34c8b3bbaa90596cfd5296e492f5b82cce9b",
+  "labels_complete": true,
+  "audio_sha256": "8086adf07df87b59b70e07c85e3bfffac4b395a2b86f618fcfbac45e6cf203c3"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 184.0186,
+  "beat_s": 0.326054,
+  "origin_s": 0.0063,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 0.899,
+  "fit_residual_ms_median": 2.79
+ },
+ "bars": 90,
+ "seeds": [
+  {"time": 7.8316, "bar": 7, "type": null, "why": ["pattern"]},
+  {"time": 10.44, "bar": 9, "type": null, "why": ["pattern"]},
+  {"time": 18.2653, "bar": 15, "type": null, "why": ["pattern"]},
+  {"time": 20.8738, "bar": 17, "type": null, "why": ["pattern"]},
+  {"time": 22.178, "bar": 18, "type": "breakdown", "why": ["kicks"]},
+  {"time": 31.3075, "bar": 25, "type": "drop", "why": ["pattern", "kicks"]},
+  {"time": 39.1328, "bar": 31, "type": null, "why": ["pattern"]},
+  {"time": 41.7412, "bar": 33, "type": "breakdown", "why": ["kicks"]},
+  {"time": 43.0454, "bar": 34, "type": null, "why": ["pattern"]},
+  {"time": 52.1749, "bar": 41, "type": "drop", "why": ["pattern", "kicks"]},
+  {"time": 70.434, "bar": 55, "type": null, "why": ["pattern"]},
+  {"time": 73.0424, "bar": 57, "type": null, "why": ["pattern"]},
+  {"time": 80.8677, "bar": 63, "type": null, "why": ["pattern"]},
+  {"time": 83.4761, "bar": 65, "type": null, "why": ["pattern"]},
+  {"time": 91.3014, "bar": 71, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 109.5604, "bar": 85, "type": null, "why": ["harmony"]}
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "schema": 1,
+ "track": "breakbeat-background",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/breakbeat-background.drums.json",
+  "labels_fingerprint": "a52139f9892c1eaedd61c0407539aad50fd10ead9decda175ef5a3ea2f8e0ba0",
+  "labels_complete": false,
+  "audio_sha256": "23f54589cf7b781d07b20503b144b5862ccd07a36e01e28c7f6608aaf9aa7a59"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 171.9995,
+  "beat_s": 0.348838,
+  "origin_s": 0.3116,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 1.0,
+  "fit_residual_ms_median": 0.94
+ },
+ "bars": 73,
+ "seeds": [
+  {"time": 1.707, "bar": 2, "type": null, "why": ["pattern"]},
+  {"time": 5.893, "bar": 5, "type": null, "why": ["pattern"]},
+  {"time": 8.6837, "bar": 7, "type": null, "why": ["pattern"]},
+  {"time": 11.4744, "bar": 9, "type": null, "why": ["pattern"]},
+  {"time": 43.5675, "bar": 32, "type": null, "why": ["pattern"]},
+  {"time": 46.3582, "bar": 34, "type": null, "why": ["pattern"]},
+  {"time": 53.335, "bar": 39, "type": null, "why": ["pattern"]},
+  {"time": 56.1257, "bar": 41, "type": null, "why": ["pattern"]},
+  {"time": 63.1024, "bar": 46, "type": null, "why": ["pattern"]},
+  {"time": 65.8931, "bar": 48, "type": null, "why": ["pattern"]},
+  {"time": 88.2188, "bar": 64, "type": null, "why": ["pattern"]},
+  {"time": 91.0095, "bar": 66, "type": null, "why": ["pattern"]},
+  {"time": 92.4048, "bar": 67, "type": "breakdown", "why": ["kicks"]}
+ ]
+}

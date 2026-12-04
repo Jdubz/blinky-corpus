@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "track": "trance-infected-vibes",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/trance-infected-vibes.drums.json",
+  "labels_fingerprint": "4275d8b939ab250a5dc33794a23b388d070ced4f56e6ef6b601447c8543907a6",
+  "labels_complete": true,
+  "audio_sha256": "5670c759faa0d48e94005fed7ecf4683973d35cd3cccee4f49fd1cea42cf9a46"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 139.9999,
+  "beat_s": 0.428572,
+  "origin_s": 0.0279,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 1.0,
+  "fit_residual_ms_median": 0.13
+ },
+ "bars": 53,
+ "seeds": [
+  {"time": 13.7422, "bar": 9, "type": null, "why": ["pattern"]},
+  {"time": 27.4565, "bar": 17, "type": null, "why": ["pattern"]},
+  {"time": 41.1708, "bar": 25, "type": null, "why": ["pattern"]},
+  {"time": 82.3137, "bar": 49, "type": null, "why": ["pattern"]},
+  {"time": 84.028, "bar": 50, "type": "breakdown", "why": ["kicks"]}
+ ]
+}
