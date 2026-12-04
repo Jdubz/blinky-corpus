@@ -77,3 +77,18 @@ jobs:
         path: repetition-maps/
         if-no-files-found: ignore
 
+    # edm/section_seeds/ is what scripts/section_seeds.py makes of each track now (the reviewer's seed
+    # section markers). A track whose kick/snare labels changed since its seeds were made, or that has no
+    # seeds yet, is reported and not compared, so a labels batch never fails here. The regenerated files
+    # are always uploaded: that's how they're made (numpy + ffmpeg, off the test box).
+    - name: Section seeds are current
+      if: ${{ !cancelled() }}
+      run: python scripts/section_seeds.py --check --out section-seeds
+    - name: Upload the regenerated section seeds
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: section-seeds
+        path: section-seeds/
+        retention-days: 7
+        if-no-files-found: ignore
