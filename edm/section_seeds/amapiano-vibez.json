@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "track": "amapiano-vibez",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/amapiano-vibez.drums.json",
+  "labels_fingerprint": "7877bb0844296c48c6d6cdf31c4e5b7731df83474719294a8800f0547595d175",
+  "labels_complete": true,
+  "audio_sha256": "470a3bb78e6214e5421d3075bc19fac1e6717c64563a7c59270017aad4b152ed"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 112.9997,
+  "beat_s": 0.530975,
+  "origin_s": 0.0214,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 0.999,
+  "fit_residual_ms_median": 0.82
+ },
+ "bars": 124,
+ "seeds": [
+  {"time": 34.0038, "bar": 17, "type": null, "why": ["pattern"]},
+  {"time": 36.1277, "bar": 18, "type": "breakdown", "why": ["kicks"]},
+  {"time": 55.2428, "bar": 27, "type": null, "why": ["pattern"]},
+  {"time": 59.4906, "bar": 29, "type": null, "why": ["pattern"]},
+  {"time": 63.7384, "bar": 31, "type": null, "why": ["pattern"]},
+  {"time": 67.9862, "bar": 33, "type": "drop", "why": ["pattern", "kicks"]},
+  {"time": 101.9686, "bar": 49, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 123.2076, "bar": 59, "type": null, "why": ["pattern"]},
+  {"time": 127.4554, "bar": 61, "type": null, "why": ["pattern"]},
+  {"time": 131.7032, "bar": 63, "type": null, "why": ["pattern"]},
+  {"time": 135.951, "bar": 65, "type": "drop", "why": ["pattern", "kicks"]},
+  {"time": 203.9158, "bar": 97, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 237.8982, "bar": 113, "type": "drop", "why": ["pattern", "kicks"]},
+  {"time": 254.8894, "bar": 121, "type": "breakdown", "why": ["pattern", "kicks", "harmony"]}
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "track": "dnb-energetic-breakbeat",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/dnb-energetic-breakbeat.drums.json",
+  "labels_fingerprint": "ee33138b63a3b76e3cd1f0d2b0eec7a8048c21dc6bfece5e53487f7e1bd7a13b",
+  "labels_complete": true,
+  "audio_sha256": "daf9c5cef4faa5da2d10750cdbb6bbb704a9a26e1e15ad7fc33790549a73cc89"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 180.0,
+  "beat_s": 0.333333,
+  "origin_s": 0.0237,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 0.988,
+  "fit_residual_ms_median": 1.21
+ },
+ "bars": 107,
+ "seeds": [
+  {"time": 12.0237, "bar": 10, "type": null, "why": ["pattern"]},
+  {"time": 21.357, "bar": 17, "type": null, "why": ["pattern"]},
+  {"time": 64.0236, "bar": 49, "type": null, "why": ["pattern"]},
+  {"time": 66.6903, "bar": 51, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 76.0236, "bar": 58, "type": null, "why": ["pattern"]},
+  {"time": 85.3569, "bar": 65, "type": null, "why": ["pattern"]},
+  {"time": 86.6903, "bar": 66, "type": "drop", "why": ["kicks"]},
+  {"time": 129.3569, "bar": 98, "type": null, "why": ["pattern"]},
+  {"time": 130.6902, "bar": 99, "type": "breakdown", "why": ["kicks"]},
+  {"time": 137.3569, "bar": 104, "type": null, "why": ["harmony"]}
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "track": "techno-dub-groove",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/techno-dub-groove.drums.json",
+  "labels_fingerprint": "9c129e692db2e06b57db9da068504088590e66e2d0a260c702bb65d04230838a",
+  "labels_complete": true,
+  "audio_sha256": "6c0ce7af5afa2e983340d74cda85e93b18a62d1af99ee5f2ebb42a5f7348a536"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 123.0,
+  "beat_s": 0.487805,
+  "origin_s": 1.4226,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 1.0,
+  "fit_residual_ms_median": 2.14
+ },
+ "bars": 51,
+ "seeds": [
+  {"time": 93.1299, "bar": 48, "type": null, "why": ["pattern"]}
+ ]
+}

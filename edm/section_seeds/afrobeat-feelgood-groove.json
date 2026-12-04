@@ -1,0 +1,50 @@
+{
+ "schema": 1,
+ "track": "afrobeat-feelgood-groove",
+ "purpose": "Seed section markers for the drum reviewer (blinky_time labels-service/): where this track's sections and phrases might start, from its kick and snare labels and its harmony. Suggestions, never truth: the owner accepts, moves, retypes or ignores each one, and studies read only the owner's markers once sections_reviewed is true (blinky_scoring.sections).",
+ "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/afrobeat-feelgood-groove.drums.json",
+  "labels_fingerprint": "6530ec23b75ded3f2e5bb0211fa01a49f9b171dfd83a7070db96fba7db56d3f5",
+  "labels_complete": true,
+  "audio_sha256": "fe19fce9b4374f05eb53d090bb4d38a875c43a6d5f52fc5ee778be609c5009cd"
+ },
+ "params": {
+  "min_change_bars": 2,
+  "pattern_diff": 0.25,
+  "kick_gap_bars": 4,
+  "harm_half_bars": 4,
+  "harm_peak_bars": 2,
+  "harm_z": 3.0,
+  "harm_floor": 0.02,
+  "sr": 22050,
+  "n_fft": 8192,
+  "hop": 2048,
+  "fmin": 65.406,
+  "fmax": 2093.0,
+  "clp_gamma": 100.0
+ },
+ "grid": {
+  "bpm": 115.9994,
+  "beat_s": 0.517244,
+  "origin_s": 0.0243,
+  "slots_per_bar": 16,
+  "fit_within_12ms": 0.973,
+  "fit_residual_ms_median": 2.18
+ },
+ "bars": 74,
+ "seeds": [
+  {"time": 6.2312, "bar": 4, "type": null, "why": ["pattern"]},
+  {"time": 10.3692, "bar": 6, "type": null, "why": ["pattern"]},
+  {"time": 37.2659, "bar": 19, "type": null, "why": ["pattern"]},
+  {"time": 43.4728, "bar": 22, "type": null, "why": ["pattern"]},
+  {"time": 51.7487, "bar": 26, "type": null, "why": ["pattern"]},
+  {"time": 55.8867, "bar": 28, "type": null, "why": ["pattern"]},
+  {"time": 97.2662, "bar": 48, "type": null, "why": ["pattern"]},
+  {"time": 101.4041, "bar": 50, "type": null, "why": ["pattern"]},
+  {"time": 109.68, "bar": 54, "type": null, "why": ["pattern"]},
+  {"time": 113.818, "bar": 56, "type": null, "why": ["pattern"]},
+  {"time": 144.8526, "bar": 71, "type": null, "why": ["harmony"]},
+  {"time": 146.9216, "bar": 72, "type": null, "why": ["pattern"]}
+ ]
+}
