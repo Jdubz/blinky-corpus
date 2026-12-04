@@ -175,6 +175,17 @@ def test_human_labels_load_as_is_with_hats_from_adtof(tmp_path: Path) -> None:
         load_drum_labels(human, tmp_path / "unused.json")
 
 
+def test_human_labels_with_section_markers_load_the_same(tmp_path: Path) -> None:
+    """Section markers ("sections", "sections_reviewed") ride in the human file: the drum loader ignores them."""
+    from blinky_scoring.drum_scoring import drum_label_path, load_drum_labels
+
+    human = _human_track(tmp_path, sections_reviewed=True, notes=[{"text": "x", "range": None}],
+                         sections=[{"time": 0.0, "type": "intro"}, {"time": 1.5, "type": "drop"}, {"time": 3.0, "type": None}])
+    assert drum_label_path(tmp_path, "t") == human
+    labels = load_drum_labels(human, tmp_path / "unused.json")
+    assert labels.kicks == [1.0] and labels.snares == [2.0] and labels.hats == [1.25]
+
+
 def test_human_labels_for_other_audio_are_refused(tmp_path: Path) -> None:
     """Human ground truth is for one mp3 (audio_sha256). If the track's audio changed under it
     (a PR that replaces an mp3 changes no label file, so the label checks don't look), its times

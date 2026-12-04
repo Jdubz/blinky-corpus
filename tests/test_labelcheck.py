@@ -139,6 +139,78 @@ def test_bad_reviewer_notes_are_refused(repo, notes, expect):
     assert any(expect in x for x in p), p
 
 
+GOOD_SECTIONS = [{"time": 0.0, "type": "intro"}, {"time": 1.2345, "type": None}, {"time": 3.5, "type": "build"},
+                 {"time": 5.0, "type": "drop"}, {"time": 7.0, "type": "breakdown"}, {"time": 8.0, "type": "other"},
+                 {"time": 9.0, "type": "outro"}, {"time": DUR, "type": None}]
+
+
+def test_section_markers_are_accepted(repo):
+    edm = repo / "edm"
+    assert check(repo, "a", human(edm, "a", sections=GOOD_SECTIONS, sections_reviewed=True)) == []
+    assert check(repo, "a", human(edm, "a", sections=GOOD_SECTIONS, sections_reviewed=False)) == []
+    assert check(repo, "a", human(edm, "a", sections=[], sections_reviewed=True)) == []  # reviewed: there are none
+    assert check(repo, "a", human(edm, "a", sections=GOOD_SECTIONS)) == []  # each key is optional on its own
+    assert check(repo, "a", human(edm, "a", sections_reviewed=True)) == []
+    assert check(repo, "a", human(edm, "a", ranges=[(0, 3)], sections_reviewed=True)) == []  # drums not complete
+    assert check(repo, "a", human(edm, "a", sections=[{"time": 2, "type": "drop"}])) == []  # an int time is 4 decimals
+    assert check(repo, "a", human(edm, "a", sections=[{"time": DUR + lc.END_TOL_S, "type": None}])) == []
+    full = [{"time": round(i * 0.05, 4), "type": None} for i in range(lc.MAX_SECTIONS)]
+    assert check(repo, "a", human(edm, "a", sections=full)) == []  # the cap itself
+
+
+def test_section_markers_in_the_file_one_per_line(repo):
+    doc = human(repo / "edm", "a", notes=GOOD_NOTES[:1], sections_reviewed=True, sections=GOOD_SECTIONS)
+    text = lc.dumps_doc(doc)
+    assert json.loads(text) == doc
+    assert text.count('{"time": ') == len(doc["onsets"]) + len(GOOD_SECTIONS)
+    assert '  "sections": [\n    {"time": 0.0, "type": "intro"},\n    {"time": 1.2345, "type": null},' in text
+    assert text.index('"sections_reviewed": true') < text.index('"notes"') < text.index('"sections": [') < text.index('"onsets"')
+    assert '  "sections": [],\n' in lc.dumps_doc(human(repo / "edm", "a", sections=[], sections_reviewed=True))
+
+
+def test_a_file_without_sections_is_unchanged(repo):
+    """Old files (no markers) stay valid and are written byte for byte as before the keys existed."""
+    doc = human(repo / "edm", "a", notes=GOOD_NOTES[:1])
+    text = lc.dumps_doc(doc)
+    assert "section" not in text and check(repo, "a", json.loads(text)) == []
+    head = [f"  {json.dumps(k)}: {json.dumps(v)}," for k, v in doc.items() if k not in ("onsets", "notes")]
+    rows = ",\n".join(f"    {json.dumps(o)}" for o in doc["onsets"])
+    assert text == ("{\n" + "\n".join(head) + f'\n  "notes": [\n    {json.dumps(GOOD_NOTES[0])}\n  ],\n'
+                    + f'  "onsets": [\n{rows}\n  ]\n}}\n')
+
+
+@pytest.mark.parametrize("over,expect", [
+    ({"sections": "drop at 1:20"}, "sections must be a list"),
+    ({"sections": {"time": 1.0, "type": "drop"}}, "sections must be a list"),
+    ({"sections": [{"time": round(i * 0.01, 4), "type": None} for i in range(lc.MAX_SECTIONS + 1)]}, "sections must be a list"),
+    ({"sections": [1.0]}, "malformed section marker"),
+    ({"sections": [{"time": 1.0}]}, "malformed section marker"),
+    ({"sections": [{"type": "drop"}]}, "malformed section marker"),
+    ({"sections": [{"time": 1.0, "type": "drop", "label": "drop 1"}]}, "malformed section marker"),
+    ({"sections": [{"time": 1.0, "type": "verse"}]}, "type must be one of"),
+    ({"sections": [{"time": 1.0, "type": "Drop"}]}, "type must be one of"),
+    ({"sections": [{"time": 1.0, "type": ""}]}, "type must be one of"),
+    ({"sections": [{"time": 1.0, "type": 3}]}, "type must be one of"),
+    ({"sections": [{"time": 1.0, "type": ["drop"]}]}, "type must be one of"),
+    ({"sections": [{"time": -0.5, "type": None}]}, "out of range"),
+    ({"sections": [{"time": DUR + 1, "type": None}]}, "out of range"),
+    ({"sections": [{"time": "1.0", "type": None}]}, "out of range"),
+    ({"sections": [{"time": True, "type": None}]}, "out of range"),
+    ({"sections": [{"time": float("nan"), "type": None}]}, "out of range"),
+    ({"sections": [{"time": None, "type": None}]}, "out of range"),
+    ({"sections": [{"time": 1.23456, "type": None}]}, "more than 4 decimals"),
+    ({"sections": [{"time": 5.0, "type": "drop"}, {"time": 1.0, "type": "intro"}]}, "sorted by time"),
+    ({"sections": [{"time": 5.0, "type": "drop"}, {"time": 5.0, "type": None}]}, "one marker per time"),
+    ({"sections_reviewed": "yes"}, "sections_reviewed must be true or false"),
+    ({"sections_reviewed": 1}, "sections_reviewed must be true or false"),
+    ({"sections_reviewed": None}, "sections_reviewed must be true or false"),
+    ({"section": []}, "unknown keys"),
+])
+def test_bad_section_markers_are_refused(repo, over, expect):
+    p = check(repo, "a", human(repo / "edm", "a", **over))
+    assert any(expect in x for x in p), p
+
+
 def test_clean_note_text():
     assert lc.clean_note_text("  snares\u202e under\tthe\x00 sweep\n1:20  ") == "snares under the sweep 1:20"
     assert lc.clean_note_text("\u200b\u2028") == ""
