@@ -217,3 +217,37 @@ def test_seed_files_are_seeds_never_labels(path):
         assert s["type"] in TYPES and s["why"] and set(s["why"]) <= set(S.RULES)
         assert s["type"] is None or "kicks" in s["why"]
 
+
+
+# --- scripts/section_seeds.py --check never fails a labels batch ---------------------------------------
+
+
+def _check(tmp_path, monkeypatch, capsys, fingerprint_of_now: bool) -> int:
+    """A track whose reviewed labels have too few hits to fit a grid, with a seed file made from other
+    labels (stale) or, impossibly, from these (fresh); plus a seed file whose track is gone."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("section_seeds_script", ROOT / "scripts" / "section_seeds.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    edm = tmp_path / "edm"
+    (edm / "drums_human").mkdir(parents=True)
+    (edm / "section_seeds").mkdir()
+    (edm / "x.mp3").write_bytes(b"not audio: never decoded")
+    human = {"duration": 60.0, "onsets": [{"time": 1.0, "type": "kick"}, {"time": 2.0, "type": "snare"}]}
+    (edm / "drums_human" / "x.drums.json").write_text(json.dumps(human))
+    fp = mod.fingerprint([1.0], [2.0]) if fingerprint_of_now else "0" * 64
+    for stem in ("x", "gone"):
+        (edm / "section_seeds" / f"{stem}.json").write_text(json.dumps({"inputs": {"labels_fingerprint": fp}, "seeds": []}))
+    monkeypatch.setattr(sys, "argv", ["section_seeds.py", "--check", "--edm", str(edm), "--out", str(tmp_path / "out")])
+    return mod.main()
+
+
+def test_check_notes_stale_unfittable_labels_and_orphans_without_failing(tmp_path, monkeypatch, capsys):
+    assert _check(tmp_path, monkeypatch, capsys, fingerprint_of_now=False) == 0
+    out = capsys.readouterr().out
+    assert "::notice::x: no seeds from its current labels" in out and "::notice::gone:" in out and "::error" not in out
+
+
+def test_check_raises_when_unchanged_labels_cannot_make_seeds(tmp_path, monkeypatch, capsys):
+    with pytest.raises(ValueError):
+        _check(tmp_path, monkeypatch, capsys, fingerprint_of_now=True)

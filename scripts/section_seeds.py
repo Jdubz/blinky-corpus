@@ -15,8 +15,9 @@ in its sections lane; the owner accepts, moves, retypes or ignores each. Studies
 --check regenerates every track's seeds and compares them with the checked-in file (the seeds' times,
 bars, types and reasons exactly; the grid to 1e-6). A file whose labels have changed since it was made
 (another fingerprint) is stale, and a track without a file is missing: both are reported and not
-compared, because seeds are a starting point and the human labels keep moving under review (a labels
-batch never fails on them). With --out it also writes the regenerated files there. Needs numpy and
+compared, even when no seeds can be made from their labels now, and so is a file without a track,
+because seeds are a starting point and the human labels keep moving under review (a labels batch never
+fails on them). With --out it also writes the regenerated files there. Needs numpy and
 ffmpeg (CI has both); the audio is decoded to 22.05 kHz mono.
 """
 from __future__ import annotations
@@ -69,7 +70,8 @@ def build(edm: Path, stem: str) -> dict:
     doc = json.loads(human.read_text())
     kicks, snares = drums(doc)
     mp3 = edm / f"{stem}.mp3"
-    got = S.seeds(kicks, snares, float(doc["duration"]), decode(mp3))
+    grid, grid_doc = S.grid_of(kicks, snares, float(doc["duration"]))  # before the decode: ValueError if it can't fit
+    got = {**S.seeds(kicks, snares, float(doc["duration"]), decode(mp3), grid=grid), "grid": grid_doc}
     nov = got["novelty"]
     fin = [(got["first_bar"] + i, float(v)) for i, v in enumerate(nov) if np.isfinite(v)]
     top = sorted(fin, key=lambda x: -x[1])[:5]
@@ -132,33 +134,44 @@ def main() -> int:
         raise SystemExit(f"no tracks with human labels in {args.edm}")
     bad = stale = 0
     for stem in stems:
-        d = build(args.edm, stem)
+        path = have / f"{stem}.json"
+        rel = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+        # --check compares only a file whose labels are unchanged (the same fingerprint). Any other track is
+        # a notice, even when its seeds can't be made now (say the review left too few hits to fit a grid):
+        # the human review is trusted, and a labels batch must never fail on seeds.
+        want = json.loads(path.read_text()) if args.check and path.exists() else None
+        fresh = want is not None and want["inputs"].get("labels_fingerprint") == fingerprint(
+            *drums(json.loads((args.edm / "drums_human" / f"{stem}.drums.json").read_text())))
+        try:
+            d = build(args.edm, stem)
+        except ValueError as e:
+            if not args.check or fresh:
+                raise
+            print(f"::notice::{stem}: no seeds from its current labels ({e})")
+            stale += 1
+            continue
         print(f"{stem:32s} {d['grid']['bpm']:7.2f} BPM {d['bars']:4d} bars  {len(d['seeds']):2d} seeds: "
               + " ".join(f"{s['bar']}{'' if s['type'] is None else ':' + s['type']}" for s in d["seeds"]), flush=True)
         if out:
             (out / f"{stem}.json").write_text(dump(d))
-        if args.check:
-            path = have / f"{stem}.json"
-            rel = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
-            if not path.exists():  # a new track's first human labels (a labels batch must not fail on it)
-                print(f"::notice::{stem}: no seed file yet (generate with scripts/section_seeds.py if wanted)")
-                stale += 1
-                continue
-            want = json.loads(path.read_text())
-            if want["inputs"].get("labels_fingerprint") != d["inputs"]["labels_fingerprint"]:
-                print(f"::notice file={rel}::{stem}: the kick and snare labels changed since these seeds were made "
-                      "(stale, not compared; regenerate with scripts/section_seeds.py if wanted)")
-                stale += 1
-                continue
+        if not args.check:
+            continue
+        if want is None:  # a new track's first human labels
+            print(f"::notice::{stem}: no seed file yet (generate with scripts/section_seeds.py if wanted)")
+            stale += 1
+        elif not fresh:
+            print(f"::notice file={rel}::{stem}: the kick and snare labels changed since these seeds were made "
+                  "(stale, not compared; regenerate with scripts/section_seeds.py if wanted)")
+            stale += 1
+        else:
             why = differences(want, d)
             for w in why:
                 print(f"::error file={rel}::{stem}: {w}")
             bad += bool(why)
     if args.check:
         extra = sorted({p.stem for p in have.glob("*.json")} - set(stems))
-        for s in extra:
-            print(f"::error::{s}: a seed file without a track or human labels")
-        bad += len(extra)
+        for s in extra:  # its track or its human file was deleted (an owner's revert): not a failure either
+            print(f"::notice::{s}: a seed file without a track or human labels (delete it if wanted)")
         if bad:
             print(f"{bad} seed file(s) out of date: run `python scripts/section_seeds.py` (numpy + ffmpeg) and "
                   "commit edm/section_seeds/", file=sys.stderr)
