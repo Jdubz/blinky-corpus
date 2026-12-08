@@ -5,7 +5,7 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/afrobeat-feelgood-groove.drums.json",
-  "labels_fingerprint": "6530ec23b75ded3f2e5bb0211fa01a49f9b171dfd83a7070db96fba7db56d3f5",
+  "labels_fingerprint": "17fd0ccfabcfc88544e6e23f7b7e195ff5516ae67af9fbcf1883465218140cf3",
   "labels_complete": true,
   "audio_sha256": "fe19fce9b4374f05eb53d090bb4d38a875c43a6d5f52fc5ee778be609c5009cd"
  },
@@ -25,11 +25,11 @@
   "clp_gamma": 100.0
  },
  "grid": {
-  "bpm": 115.9994,
+  "bpm": 115.9995,
   "beat_s": 0.517244,
   "origin_s": 0.283,
   "slots_per_bar": 16,
-  "fit_within_12ms": 0.973,
+  "fit_within_12ms": 0.972,
   "fit_residual_ms_median": 2.18
  },
  "bars": 74,
