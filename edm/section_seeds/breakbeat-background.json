@@ -5,8 +5,8 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/breakbeat-background.drums.json",
-  "labels_fingerprint": "a52139f9892c1eaedd61c0407539aad50fd10ead9decda175ef5a3ea2f8e0ba0",
-  "labels_complete": false,
+  "labels_fingerprint": "5f4bab712555899006257d829399ccdef5392c5db122c169384571f0e6011f76",
+  "labels_complete": true,
   "audio_sha256": "23f54589cf7b781d07b20503b144b5862ccd07a36e01e28c7f6608aaf9aa7a59"
  },
  "params": {
@@ -25,24 +25,20 @@
   "clp_gamma": 100.0
  },
  "grid": {
-  "bpm": 171.9995,
+  "bpm": 171.9997,
   "beat_s": 0.348838,
-  "origin_s": 0.05,
+  "origin_s": 0.0498,
   "slots_per_bar": 16,
   "fit_within_12ms": 1.0,
-  "fit_residual_ms_median": 0.94
+  "fit_residual_ms_median": 0.68
  },
  "bars": 74,
  "seeds": [
-  {"time": 1.4454, "bar": 2, "type": null, "why": ["pattern"]},
-  {"time": 5.6314, "bar": 5, "type": null, "why": ["pattern"]},
-  {"time": 9.8175, "bar": 8, "type": null, "why": ["pattern"]},
-  {"time": 54.4687, "bar": 40, "type": null, "why": ["pattern"]},
-  {"time": 57.2594, "bar": 42, "type": null, "why": ["pattern"]},
-  {"time": 61.4455, "bar": 45, "type": null, "why": ["pattern"]},
-  {"time": 64.2362, "bar": 47, "type": null, "why": ["pattern"]},
-  {"time": 89.3525, "bar": 65, "type": null, "why": ["pattern"]},
-  {"time": 92.1432, "bar": 67, "type": "breakdown", "why": ["pattern", "kicks"]},
-  {"time": 97.7246, "bar": 71, "type": null, "why": ["harmony"]}
+  {"time": 11.2126, "bar": 9, "type": null, "why": ["pattern"]},
+  {"time": 43.3057, "bar": 32, "type": null, "why": ["pattern"]},
+  {"time": 67.0267, "bar": 49, "type": null, "why": ["pattern"]},
+  {"time": 89.3523, "bar": 65, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 94.9337, "bar": 69, "type": null, "why": ["pattern"]},
+  {"time": 97.7244, "bar": 71, "type": null, "why": ["harmony"]}
  ]
 }
