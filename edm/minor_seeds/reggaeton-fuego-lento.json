@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "track": "reggaeton-fuego-lento",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/reggaeton-fuego-lento.drums.json",
+  "labels_fingerprint": "bc4dcb1aeb28ef278ce28bd366ec34c8b3bbaa90596cfd5296e492f5b82cce9b",
+  "labels_complete": true,
+  "audio_sha256": "8086adf07df87b59b70e07c85e3bfffac4b395a2b86f618fcfbac45e6cf203c3"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.326054,
+ "levels": {
+  "kick": {
+   "hits": 80,
+   "median_db": -8.7,
+   "candidates": 12
+  },
+  "snare": {
+   "hits": 68,
+   "median_db": -9.6,
+   "candidates": 12
+  }
+ },
+ "candidates": [
+  {"time": 1.7957, "type": "kick", "db": -6.1, "why": ["quiet"]},
+  {"time": 3.5955, "type": "snare", "db": -10.5, "why": ["quiet"]},
+  {"time": 6.1974, "type": "snare", "db": -14.0, "why": ["quiet"]},
+  {"time": 9.628, "type": "kick", "db": -15.4, "why": ["quiet"]},
+  {"time": 11.43, "type": "snare", "db": -7.8, "why": ["quiet"]},
+  {"time": 15.34, "type": "snare", "db": -7.9, "why": ["quiet"]},
+  {"time": 17.9439, "type": "snare", "db": -9.8, "why": ["quiet"]},
+  {"time": 20.0573, "type": "kick", "db": -11.8, "why": ["quiet"]},
+  {"time": 33.0999, "type": "kick", "db": -7.1, "why": ["quiet"]},
+  {"time": 33.5876, "type": "snare", "db": -21.7, "why": ["quiet"]},
+  {"time": 36.1975, "type": "snare", "db": -9.8, "why": ["quiet"]},
+  {"time": 37.52, "type": "snare", "db": -6.7, "why": ["quiet"]},
+  {"time": 55.2697, "type": "kick", "db": -10.6, "why": ["quiet"]},
+  {"time": 67.6627, "type": "kick", "db": -8.6, "why": ["quiet"]},
+  {"time": 68.3101, "type": "kick", "db": -7.2, "why": ["quiet"]},
+  {"time": 74.8353, "type": "kick", "db": -6.5, "why": ["quiet"]},
+  {"time": 75.3291, "type": "snare", "db": -8.9, "why": ["quiet"]},
+  {"time": 85.2685, "type": "kick", "db": -8.5, "why": ["quiet"]},
+  {"time": 85.7607, "type": "snare", "db": -13.9, "why": ["quiet"]},
+  {"time": 86.5717, "type": "kick", "db": -7.0, "why": ["quiet"]},
+  {"time": 87.8753, "type": "kick", "db": -7.2, "why": ["quiet"]},
+  {"time": 89.668, "type": "snare", "db": -14.5, "why": ["quiet"]},
+  {"time": 90.4854, "type": "kick", "db": -6.6, "why": ["quiet"]},
+  {"time": 90.981, "type": "snare", "db": -6.6, "why": ["quiet"]}
+ ]
+}

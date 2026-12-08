@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "track": "trance-infected-vibes",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/trance-infected-vibes.drums.json",
+  "labels_fingerprint": "4275d8b939ab250a5dc33794a23b388d070ced4f56e6ef6b601447c8543907a6",
+  "labels_complete": true,
+  "audio_sha256": "5670c759faa0d48e94005fed7ecf4683973d35cd3cccee4f49fd1cea42cf9a46"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.428572,
+ "levels": {
+  "kick": {
+   "hits": 193,
+   "median_db": -13.6,
+   "candidates": 6
+  },
+  "snare": {
+   "hits": 64,
+   "median_db": -7.8,
+   "candidates": 0
+  }
+ },
+ "candidates": [
+  {"time": 11.1705, "type": "kick", "db": -8.2, "why": ["quiet"]},
+  {"time": 20.1704, "type": "kick", "db": -8.6, "why": ["quiet"]},
+  {"time": 39.4564, "type": "kick", "db": -6.1, "why": ["quiet"]},
+  {"time": 48.4564, "type": "kick", "db": -8.2, "why": ["quiet"]},
+  {"time": 58.3136, "type": "kick", "db": -6.0, "why": ["quiet"]},
+  {"time": 67.3135, "type": "kick", "db": -8.0, "why": ["quiet"]}
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "schema": 1,
+ "track": "trance-goa-mantra",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/trance-goa-mantra.drums.json",
+  "labels_fingerprint": "2775175985f5a05a7c94dd660dd82a58a41eaec9f53049305abbdee2dad68f9b",
+  "labels_complete": true,
+  "audio_sha256": "73623b63befb132eba2d7ba7c556ecc0f4f313aa30552fbcde4518d41442f156"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.434783,
+ "levels": {
+  "kick": {
+   "hits": 220,
+   "median_db": -9.9,
+   "candidates": 1
+  },
+  "snare": {
+   "hits": 80,
+   "median_db": -8.2,
+   "candidates": 0
+  }
+ },
+ "candidates": [
+  {"time": 0.0906, "type": "kick", "db": -10.7, "why": ["quiet"]}
+ ]
+}

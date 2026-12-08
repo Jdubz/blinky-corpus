@@ -1,0 +1,61 @@
+{
+ "schema": 1,
+ "track": "amapiano-vibez",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/amapiano-vibez.drums.json",
+  "labels_fingerprint": "7877bb0844296c48c6d6cdf31c4e5b7731df83474719294a8800f0547595d175",
+  "labels_complete": true,
+  "audio_sha256": "470a3bb78e6214e5421d3075bc19fac1e6717c64563a7c59270017aad4b152ed"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.530975,
+ "levels": {
+  "kick": {
+   "hits": 364,
+   "median_db": -7.8,
+   "candidates": 0
+  },
+  "snare": {
+   "hits": 591,
+   "median_db": -7.6,
+   "candidates": 15
+  }
+ },
+ "candidates": [
+  {"time": 35.0664, "type": "snare", "db": -9.8, "why": ["quiet", "before_louder"]},
+  {"time": 56.8365, "type": "snare", "db": -7.1, "why": ["quiet", "before_louder"]},
+  {"time": 85.5039, "type": "snare", "db": -9.2, "why": ["quiet", "before_louder"]},
+  {"time": 123.7332, "type": "snare", "db": -9.5, "why": ["quiet"]},
+  {"time": 124.801, "type": "snare", "db": -7.6, "why": ["quiet", "before_louder"]},
+  {"time": 136.4833, "type": "snare", "db": -7.6, "why": ["quiet", "before_louder"]},
+  {"time": 140.7305, "type": "snare", "db": -6.4, "why": ["quiet", "before_louder"]},
+  {"time": 142.5886, "type": "snare", "db": -14.2, "why": ["quiet", "before_louder"]},
+  {"time": 153.2095, "type": "snare", "db": -13.6, "why": ["quiet", "before_louder"]},
+  {"time": 159.5796, "type": "snare", "db": -15.6, "why": ["quiet", "before_louder"]},
+  {"time": 170.465, "type": "snare", "db": -6.6, "why": ["quiet", "before_louder"]},
+  {"time": 178.9604, "type": "snare", "db": -9.1, "why": ["quiet", "before_louder"]},
+  {"time": 183.2086, "type": "snare", "db": -8.8, "why": ["quiet"]},
+  {"time": 195.9518, "type": "snare", "db": -9.2, "why": ["quiet", "before_louder"]},
+  {"time": 200.1995, "type": "snare", "db": -9.4, "why": ["quiet"]}
+ ]
+}

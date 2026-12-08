@@ -1,0 +1,61 @@
+{
+ "schema": 1,
+ "track": "breakbeat-drive",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/breakbeat-drive.drums.json",
+  "labels_fingerprint": "0fc66e0071880dbc17c493c6343d8cec82d9172873acb752cc7a5bb883941ae9",
+  "labels_complete": true,
+  "audio_sha256": "089d5a0d970a1e5b70f417352a786c0f5a53e58a8f1699b37576505a7380dd62"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.315788,
+ "levels": {
+  "kick": {
+   "hits": 152,
+   "median_db": -7.3,
+   "candidates": 12
+  },
+  "snare": {
+   "hits": 81,
+   "median_db": -9.4,
+   "candidates": 3
+  }
+ },
+ "candidates": [
+  {"time": 1.2875, "type": "kick", "db": -15.4, "why": ["quiet"]},
+  {"time": 2.6989, "type": "snare", "db": -6.5, "why": ["quiet"]},
+  {"time": 6.3401, "type": "kick", "db": -12.1, "why": ["quiet"]},
+  {"time": 8.8661, "type": "kick", "db": -14.9, "why": ["quiet"]},
+  {"time": 11.3924, "type": "kick", "db": -10.5, "why": ["quiet"]},
+  {"time": 12.9701, "type": "kick", "db": -12.2, "why": ["quiet"]},
+  {"time": 18.9724, "type": "kick", "db": -10.0, "why": ["quiet"]},
+  {"time": 41.55, "type": "kick", "db": -7.9, "why": ["quiet"]},
+  {"time": 43.2927, "type": "snare", "db": -11.1, "why": ["quiet"]},
+  {"time": 46.4413, "type": "snare", "db": -7.7, "why": ["quiet"]},
+  {"time": 56.8706, "type": "kick", "db": -6.0, "why": ["quiet"]},
+  {"time": 66.8135, "type": "kick", "db": -8.1, "why": ["quiet"]},
+  {"time": 66.9741, "type": "kick", "db": -6.3, "why": ["quiet"]},
+  {"time": 69.9729, "type": "kick", "db": -8.9, "why": ["quiet"]},
+  {"time": 70.604, "type": "kick", "db": -8.3, "why": ["quiet"]}
+ ]
+}

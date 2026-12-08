@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "track": "afrobeat-feelgood-groove",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/afrobeat-feelgood-groove.drums.json",
+  "labels_fingerprint": "17fd0ccfabcfc88544e6e23f7b7e195ff5516ae67af9fbcf1883465218140cf3",
+  "labels_complete": true,
+  "audio_sha256": "fe19fce9b4374f05eb53d090bb4d38a875c43a6d5f52fc5ee778be609c5009cd"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.517244,
+ "levels": {
+  "kick": {
+   "hits": 253,
+   "median_db": -5.4,
+   "candidates": 3
+  },
+  "snare": {
+   "hits": 365,
+   "median_db": -11.6,
+   "candidates": 3
+  }
+ },
+ "candidates": [
+  {"time": 2.7384, "type": "snare", "db": -7.2, "why": ["quiet", "before_louder"]},
+  {"time": 12.177, "type": "kick", "db": -13.9, "why": ["quiet"]},
+  {"time": 43.733, "type": "kick", "db": -8.4, "why": ["quiet", "before_louder"]},
+  {"time": 48.2569, "type": "snare", "db": -6.8, "why": ["quiet", "before_louder"]},
+  {"time": 60.2792, "type": "kick", "db": -7.5, "why": ["quiet"]},
+  {"time": 101.0114, "type": "snare", "db": -6.8, "why": ["quiet", "before_louder"]}
+ ]
+}
