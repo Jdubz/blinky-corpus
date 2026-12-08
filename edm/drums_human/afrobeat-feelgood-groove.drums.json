@@ -6,7 +6,7 @@
   "started_from": {"source": "drums_adtof", "file": "edm/drums_adtof/afrobeat-feelgood-groove.kick_weighted.json", "sha256": "d2bf6d505f445179d928b55d48ce3a73c443a48411a740401aa01a110496061d", "generator": {"algorithm": "adtof_frame_rnn", "version": 1, "params": {"package": "adtof-pytorch @ git+https://github.com/xavriley/ADTOF-pytorch@85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9", "weights_sha256": "1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320", "thresholds": [0.22, 0.24, 0.32, 0.22, 0.3], "fps": 100, "classes": {"35": "kick", "38": "snare", "42": "hihat"}, "weights": {"kick": 1.0, "snare": 1.0, "hihat": 0.0}, "min_rms": 0.005}, "attribution": "ADTOF, Zehren et al. (github.com/MZehren/ADTOF), CC BY-NC-SA 4.0"}},
   "reviewed_ranges": [[0.0, 154.436]],
   "complete": true,
-  "updated": "2026-12-03T23:17:33+00:00",
+  "updated": "2026-12-08T20:50:08+00:00",
   "notes": [
     {"text": "This track has a few snare fills that are very hard to annotate correctly in this UI. they are a tight grouping of snare hits that happens at the end of each phrase. they are different than all of the other snares in the track and thus could be ignored.", "range": null}
   ],
@@ -464,7 +464,6 @@
     {"time": 112.0087, "type": "snare"},
     {"time": 112.06, "type": "snare"},
     {"time": 112.268, "type": "snare"},
-    {"time": 112.2681, "type": "snare"},
     {"time": 112.4008, "type": "snare"},
     {"time": 112.5195, "type": "snare"},
     {"time": 112.6528, "type": "snare"},
