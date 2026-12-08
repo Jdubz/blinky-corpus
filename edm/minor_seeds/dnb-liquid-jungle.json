@@ -5,7 +5,7 @@
  "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/dnb-liquid-jungle.drums.json",
-  "labels_fingerprint": "dbead277f94569f85916dd4f5820226d975983882df6caefffb84c230e171d2d",
+  "labels_fingerprint": "a4967f283dd3757074f9d58d5ec57d57900bba9a2a83d0df601c4ca067b196b4",
   "labels_complete": true,
   "audio_sha256": "530fc7ffcccdbba146c4aae4642aacc07609b0d316e5a8c0baffefee282c4dfd"
  },
@@ -28,7 +28,7 @@
   "neighbour_bars": 2,
   "min_neighbours": 3
  },
- "beat_s": 0.350878,
+ "beat_s": 0.350879,
  "levels": {
   "kick": {
    "hits": 118,

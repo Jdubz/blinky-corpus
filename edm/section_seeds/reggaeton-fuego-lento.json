@@ -5,7 +5,7 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/reggaeton-fuego-lento.drums.json",
-  "labels_fingerprint": "bc4dcb1aeb28ef278ce28bd366ec34c8b3bbaa90596cfd5296e492f5b82cce9b",
+  "labels_fingerprint": "9b558732dfb85999634cc9aa7d3dabd845c3da0b182e9189bba0831f0e845681",
   "labels_complete": true,
   "audio_sha256": "8086adf07df87b59b70e07c85e3bfffac4b395a2b86f618fcfbac45e6cf203c3"
  },
@@ -25,29 +25,29 @@
   "clp_gamma": 100.0
  },
  "grid": {
-  "bpm": 184.0186,
-  "beat_s": 0.326054,
-  "origin_s": 0.4953,
+  "bpm": 184.0199,
+  "beat_s": 0.326052,
+  "origin_s": 0.496,
   "slots_per_bar": 16,
-  "fit_within_12ms": 0.899,
-  "fit_residual_ms_median": 2.79
+  "fit_within_12ms": 0.858,
+  "fit_residual_ms_median": 3.11
  },
  "bars": 89,
  "seeds": [
-  {"time": 8.3206, "bar": 7, "type": null, "why": ["pattern"]},
-  {"time": 10.929, "bar": 9, "type": null, "why": ["pattern"]},
-  {"time": 18.7543, "bar": 15, "type": null, "why": ["pattern"]},
-  {"time": 22.667, "bar": 18, "type": "breakdown", "why": ["kicks"]},
-  {"time": 30.4923, "bar": 24, "type": null, "why": ["pattern"]},
-  {"time": 31.7965, "bar": 25, "type": "drop", "why": ["kicks"]},
-  {"time": 39.6218, "bar": 31, "type": null, "why": ["pattern"]},
-  {"time": 42.2302, "bar": 33, "type": "breakdown", "why": ["kicks"]},
-  {"time": 52.6639, "bar": 41, "type": "drop", "why": ["pattern", "kicks"]},
-  {"time": 70.923, "bar": 55, "type": null, "why": ["pattern"]},
-  {"time": 73.5314, "bar": 57, "type": null, "why": ["pattern"]},
-  {"time": 81.3567, "bar": 63, "type": null, "why": ["pattern"]},
-  {"time": 83.9651, "bar": 65, "type": null, "why": ["pattern"]},
-  {"time": 91.7904, "bar": 71, "type": "breakdown", "why": ["pattern", "kicks"]},
-  {"time": 108.7452, "bar": 84, "type": null, "why": ["harmony"]}
+  {"time": 8.3212, "bar": 7, "type": null, "why": ["pattern"]},
+  {"time": 10.9297, "bar": 9, "type": null, "why": ["pattern"]},
+  {"time": 18.7549, "bar": 15, "type": null, "why": ["pattern"]},
+  {"time": 22.6675, "bar": 18, "type": "breakdown", "why": ["kicks"]},
+  {"time": 30.4928, "bar": 24, "type": null, "why": ["pattern"]},
+  {"time": 31.797, "bar": 25, "type": "drop", "why": ["kicks"]},
+  {"time": 39.6222, "bar": 31, "type": null, "why": ["pattern"]},
+  {"time": 42.2307, "bar": 33, "type": "breakdown", "why": ["kicks"]},
+  {"time": 52.6643, "bar": 41, "type": "drop", "why": ["pattern", "kicks"]},
+  {"time": 70.9232, "bar": 55, "type": null, "why": ["pattern"]},
+  {"time": 73.5316, "bar": 57, "type": null, "why": ["pattern"]},
+  {"time": 81.3569, "bar": 63, "type": null, "why": ["pattern"]},
+  {"time": 83.9653, "bar": 65, "type": null, "why": ["pattern"]},
+  {"time": 91.7906, "bar": 71, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 108.7453, "bar": 84, "type": null, "why": ["harmony"]}
  ]
 }

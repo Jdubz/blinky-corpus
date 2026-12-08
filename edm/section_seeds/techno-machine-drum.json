@@ -5,7 +5,7 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/techno-machine-drum.drums.json",
-  "labels_fingerprint": "5caece74e079010cf140aca29d734a420ecb5003e4af88cbf72a1c8e0597df20",
+  "labels_fingerprint": "3a6bb766ef5d20c957e852438f9c3b2b6ab1260dede0ff44ebcb8a8a6593e961",
   "labels_complete": true,
   "audio_sha256": "f7779a31b563063a84aaad5f9b1cb15ef39b56e62ccd3c5852d1ca556802e25f"
  },
@@ -25,21 +25,21 @@
   "clp_gamma": 100.0
  },
  "grid": {
-  "bpm": 146.0024,
-  "beat_s": 0.410952,
-  "origin_s": 0.0293,
+  "bpm": 146.0022,
+  "beat_s": 0.410953,
+  "origin_s": 0.0294,
   "slots_per_bar": 16,
-  "fit_within_12ms": 1.0,
-  "fit_residual_ms_median": 3.29
+  "fit_within_12ms": 0.993,
+  "fit_residual_ms_median": 3.34
  },
  "bars": 80,
  "seeds": [
-  {"time": 6.6045, "bar": 5, "type": null, "why": ["harmony"]},
-  {"time": 14.8236, "bar": 10, "type": null, "why": ["pattern"]},
-  {"time": 21.3988, "bar": 14, "type": "breakdown", "why": ["pattern", "kicks"]},
-  {"time": 31.2617, "bar": 20, "type": "drop", "why": ["kicks"]},
-  {"time": 36.1931, "bar": 23, "type": null, "why": ["pattern"]},
-  {"time": 118.3835, "bar": 73, "type": "breakdown", "why": ["pattern", "kicks"]},
-  {"time": 121.6711, "bar": 75, "type": null, "why": ["harmony"]}
+  {"time": 6.6046, "bar": 5, "type": null, "why": ["harmony"]},
+  {"time": 14.8237, "bar": 10, "type": null, "why": ["pattern"]},
+  {"time": 21.399, "bar": 14, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 31.2618, "bar": 20, "type": "drop", "why": ["kicks"]},
+  {"time": 36.1933, "bar": 23, "type": null, "why": ["pattern"]},
+  {"time": 118.3839, "bar": 73, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 121.6715, "bar": 75, "type": null, "why": ["harmony"]}
  ]
 }

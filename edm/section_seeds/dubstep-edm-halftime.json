@@ -5,7 +5,7 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/dubstep-edm-halftime.drums.json",
-  "labels_fingerprint": "de41fb4f4a116e22baf52b601d326fd9be869a00980a7cd6550351e06d0db49a",
+  "labels_fingerprint": "841191143bbdf27f1ebc491f8b074cf5ebc05ebe242110ee153d5c3d03defa18",
   "labels_complete": true,
   "audio_sha256": "2877b1c0a77047abb158031bea151954afee243fad44e740d62e39935abda24e"
  },
@@ -25,23 +25,24 @@
   "clp_gamma": 100.0
  },
  "grid": {
-  "bpm": 179.999,
-  "beat_s": 0.333335,
-  "origin_s": 0.101,
+  "bpm": 179.9994,
+  "beat_s": 0.333334,
+  "origin_s": 0.1012,
   "slots_per_bar": 16,
-  "fit_within_12ms": 0.981,
-  "fit_residual_ms_median": 0.5
+  "fit_within_12ms": 0.971,
+  "fit_residual_ms_median": 0.61
  },
- "bars": 88,
+ "bars": 89,
  "seeds": [
-  {"time": 10.7677, "bar": 9, "type": null, "why": ["pattern"]},
-  {"time": 29.4345, "bar": 23, "type": null, "why": ["pattern"]},
-  {"time": 32.1012, "bar": 25, "type": null, "why": ["pattern"]},
-  {"time": 50.7679, "bar": 39, "type": null, "why": ["pattern"]},
+  {"time": 10.7679, "bar": 9, "type": null, "why": ["pattern"]},
+  {"time": 29.4346, "bar": 23, "type": null, "why": ["pattern"]},
+  {"time": 32.1013, "bar": 25, "type": null, "why": ["pattern"]},
+  {"time": 50.768, "bar": 39, "type": null, "why": ["pattern"]},
   {"time": 52.1013, "bar": 40, "type": "breakdown", "why": ["kicks"]},
   {"time": 64.1013, "bar": 49, "type": "drop", "why": ["pattern", "kicks"]},
-  {"time": 82.7681, "bar": 63, "type": null, "why": ["pattern"]},
-  {"time": 85.4348, "bar": 65, "type": null, "why": ["pattern"]},
-  {"time": 104.1015, "bar": 79, "type": "breakdown", "why": ["pattern", "kicks"]}
+  {"time": 82.768, "bar": 63, "type": null, "why": ["pattern"]},
+  {"time": 85.4347, "bar": 65, "type": null, "why": ["pattern"]},
+  {"time": 104.1014, "bar": 79, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 113.4348, "bar": 86, "type": null, "why": ["harmony"]}
  ]
 }

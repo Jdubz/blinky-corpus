@@ -5,7 +5,7 @@
  "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/afrobeat-feelgood-groove.drums.json",
-  "labels_fingerprint": "17fd0ccfabcfc88544e6e23f7b7e195ff5516ae67af9fbcf1883465218140cf3",
+  "labels_fingerprint": "325fb4c15d5f35187019f93404947b186cc88b65a3a0d25800747af921ac5a3a",
   "labels_complete": true,
   "audio_sha256": "fe19fce9b4374f05eb53d090bb4d38a875c43a6d5f52fc5ee778be609c5009cd"
  },
@@ -28,7 +28,7 @@
   "neighbour_bars": 2,
   "min_neighbours": 3
  },
- "beat_s": 0.517244,
+ "beat_s": 0.517243,
  "levels": {
   "kick": {
    "hits": 253,
@@ -38,7 +38,7 @@
   "snare": {
    "hits": 365,
    "median_db": -11.6,
-   "candidates": 3
+   "candidates": 4
   }
  },
  "candidates": [
@@ -47,6 +47,7 @@
   {"time": 43.733, "type": "kick", "db": -8.4, "why": ["quiet", "before_louder"]},
   {"time": 48.2569, "type": "snare", "db": -6.8, "why": ["quiet", "before_louder"]},
   {"time": 60.2792, "type": "kick", "db": -7.5, "why": ["quiet"]},
-  {"time": 101.0114, "type": "snare", "db": -6.8, "why": ["quiet", "before_louder"]}
+  {"time": 101.0114, "type": "snare", "db": -6.8, "why": ["quiet", "before_louder"]},
+  {"time": 129.4566, "type": "snare", "db": -7.0, "why": ["quiet", "before_louder"]}
  ]
 }
