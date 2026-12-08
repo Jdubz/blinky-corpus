@@ -7,9 +7,24 @@ The label checks for `edm/drums_human/`, and the seed sources' precedence. The r
 The labels service holds no credential. `.github/workflows/labels-sync.yml` runs on a schedule (main's own code) and runs `sync.py`. It pulls the service's export, treats it as untrusted, writes only label files that pass these checks onto a `labels/auto-*` branch made from `main`, starts `tests.yml` on it and auto-merges the PR. The gate is this script, run by `sync.py` and again in the required **Scoring tests** job. Every changed human file must:
 
 1. be added or modified, never renamed, and deleted only on an ordinary PR with the owner's `labels-override` label (reverting a batch that added a track's first human file);
-2. match the schema: keys, types, sorted 4-decimal onsets, merged reviewed ranges, the mp3's sha256 and the manifest duration, the optional reviewer notes and the optional section markers (below).
+2. match the schema: keys, types, sorted 4-decimal onsets (each optionally `"minor": true`), merged reviewed ranges, the mp3's sha256 and the manifest duration, the optional reviewer notes and the optional section markers (below).
 
 The human review is trusted. Nothing compares a file's hits with the seed or with `main`'s file: the seeds can be far off, so a correct review may delete most of their hits or empty a class.
+
+### Minor hits
+
+An onset may carry `"minor": true`: a real kick or snare the owner marked musically unimportant, such as a ghost snare just before the backbeat. Not detecting it is preferable, but detecting it isn't a false positive either, in the spirit of PASCAL VOC's "difficult" flag. The owner marks them on the page (`Q` on the selected hits).
+
+```json
+"onsets": [
+  {"time": 1.6544, "type": "snare", "minor": true},
+  {"time": 1.7647, "type": "snare"}
+]
+```
+
+- The key is optional and present only as `true`: absent means not minor, so a file without minor hits is unchanged.
+- A minor hit keeps its `type` and `time`, and everything that reads the hits as onsets (the grid fit, the section seeds) still sees it.
+- Scoring (`blinky_scoring.drum_scoring`): `load_drum_labels` leaves minor hits out of `kicks`/`snares` and returns them as `minor_kicks`/`minor_snares`, a don't-care set. A detection matched to one (the truth first, then the leftover detections, one-to-one at the same tolerance: `match_dont_care`) is neither a hit nor a false positive; a minor hit left undetected is not a miss. `minorR50` (the share of minor hits that got a detection; lower is better) is a diagnostic and never decides anything.
 
 ### Reviewer notes
 

@@ -252,3 +252,155 @@ def test_device_runs_report_drums() -> None:
     assert abs(summary["drums"]["lagMs"] - 300) < 5 and not summary["drums"]["lagAmbiguous"]
     no_drums = GroundTruth(pattern="t", duration_ms=7000, hits=gt.hits)
     assert format_score_summary(score_device_run(data, start, no_drums))["drums"] is None
+
+
+# --- minor hits: the owner's don't-care set (2026-12-08) -------------------------------------------------
+
+def _dc_problems(fn) -> list[str]:
+    """What's wrong with a don't-care matcher `fn(est, ref, dont_care, tol) -> DontCareMatch`: the semantics
+    the owner set. Run on match_dont_care (none) and on mutants (each must show some)."""
+    from blinky_scoring.drum_scoring import DontCareMatch  # noqa: F401  (the shape fn returns)
+
+    bad = []
+    # A detection on a minor hit is neither TP nor FP.
+    m = fn([1.0, 2.0], [1.0], [2.0], 0.05)
+    if (m.tp, m.on_minor, m.fp, m.fn) != (1, 1, 0, 0):
+        bad.append(f"a detection on a minor hit: {m}")
+    # A missed minor hit is not a miss (FN).
+    m = fn([1.0], [1.0], [2.0], 0.05)
+    if (m.tp, m.on_minor, m.fp, m.fn) != (1, 0, 0, 0):
+        bad.append(f"a missed minor hit: {m}")
+    # A minor hit within tolerance of a real hit doesn't steal the real hit's detection: the ghost at 0.97
+    # is nearer the only detection (0.98) than the real snare at 1.02, but the real one gets it.
+    m = fn([0.98], [1.02], [0.97], 0.05)
+    if (m.tp, m.on_minor, m.fp, m.fn) != (1, 0, 0, 0):
+        bad.append(f"a minor hit beside a real one: {m}")
+    # Two detections, a real hit and a ghost beside it: one each.
+    m = fn([0.96, 1.01], [1.0], [0.95], 0.05)
+    if (m.tp, m.on_minor, m.fp, m.fn) != (1, 1, 0, 0):
+        bad.append(f"a real and a minor hit, two detections: {m}")
+    # One-to-one: two detections on one minor hit are one on it and one FP.
+    m = fn([2.0, 2.01], [], [2.0], 0.05)
+    if (m.tp, m.on_minor, m.fp, m.fn) != (0, 1, 1, 0):
+        bad.append(f"two detections on one minor hit: {m}")
+    # Out of tolerance is an ordinary FP.
+    m = fn([2.2], [], [2.0], 0.05)
+    if (m.tp, m.on_minor, m.fp, m.fn) != (0, 0, 1, 0):
+        bad.append(f"a detection far from a minor hit: {m}")
+    return bad
+
+
+def test_dont_care_matching_has_the_owners_semantics() -> None:
+    from blinky_scoring.drum_scoring import match_dont_care
+
+    assert _dc_problems(match_dont_care) == []
+
+
+def test_dont_care_mutants_fail() -> None:
+    """Mutation checks: a matcher that treats minor hits as truth, one that calls a detection on a minor hit
+    a false positive, and one that matches the minor hits first must each fail the semantics test."""
+    from blinky_scoring.drum_scoring import DontCareMatch, match_count, match_dont_care
+
+    def minor_as_truth(est, ref, dc, tol):
+        return match_dont_care(est, sorted(ref + dc), [], tol)
+
+    def minor_match_is_fp(est, ref, dc, tol):
+        m = match_dont_care(est, ref, dc, tol)
+        return DontCareMatch(m.tp, 0, m.fp + m.on_minor, m.fn, m.n_minor)
+
+    def minor_first(est, ref, dc, tol):  # the minor hits take their detections before the truth does
+        on = match_count(est, dc, tol)
+        tp = match_count(est, sorted(ref + dc), tol) - on
+        return DontCareMatch(tp, on, len(est) - tp - on, len(ref) - tp, len(dc))
+
+    for mutant in (minor_as_truth, minor_match_is_fp, minor_first):
+        assert _dc_problems(mutant), mutant.__name__
+
+
+def test_without_minor_hits_dont_care_matching_is_match_count() -> None:
+    import random
+
+    from blinky_scoring.drum_scoring import match_dont_care
+
+    rng = random.Random(7)
+    for _ in range(300):
+        est = sorted(round(rng.uniform(0, 5), 3) for _ in range(rng.randint(0, 30)))
+        ref = sorted(round(rng.uniform(0, 5), 3) for _ in range(rng.randint(0, 30)))
+        n = match_count(est, ref, 0.05)
+        m = match_dont_care(est, ref, [], 0.05)
+        assert (m.tp, m.on_minor, m.fp, m.fn) == (n, 0, len(est) - n, len(ref) - n)
+
+
+def test_scores_without_minor_flags_are_unchanged() -> None:
+    """No minor hits: as_dict is exactly what it was (no new keys, the same numbers)."""
+    dets = det([*KICKS, 0.3, 0.6, 1.26, 3.74])
+    for lag in (0.0, None):
+        old = score_drums(dets, LABELS, 7.0, lag_ms=lag).as_dict()
+        new = score_drums(dets, DrumLabels(KICKS, SNARES, HATS, minor_kicks=[], minor_snares=[]), 7.0, lag_ms=lag).as_dict()
+        assert json.dumps(old) == json.dumps(new)
+        assert "minorR50" not in new and "minorHits" not in new
+
+
+def test_detections_on_minor_hits_count_either_way_never() -> None:
+    """A ghost snare before each real snare: removed from the truth, a detection on it is neither a hit nor a
+    false positive, and a missed one isn't a miss."""
+    ghosts = [t - 0.125 for t in SNARES]
+    labels = DrumLabels(KICKS, SNARES, HATS, minor_snares=ghosts)
+    assert labels.minor == sorted(ghosts)
+    base = score_drums(det(KICKS + SNARES), labels, 7.0, lag_ms=0.0)
+    on_ghosts = score_drums(det(KICKS + SNARES + ghosts), labels, 7.0, lag_ms=0.0)
+    for s in (base, on_ghosts):
+        assert s.kick_r50 == 1.0 and s.snare_r50 == 1.0 and s.on_drum == 1.0 and s.drum_f == 1.0
+        assert s.n_snares == len(SNARES) and s.n_minor == len(ghosts)
+    assert base.minor_r50 == 0.0 and on_ghosts.minor_r50 == 1.0  # the diagnostic: lower is better
+    d = on_ghosts.as_dict()
+    assert d["minorHits"] == 6 and d["onMinor"] == 6 and d["minorR50"] == 1.0
+    # The same detections against labels that call the ghosts truth, or ignore them, score differently.
+    as_truth = score_drums(det(KICKS + SNARES), DrumLabels(KICKS, sorted(SNARES + ghosts), HATS), 7.0, lag_ms=0.0)
+    assert as_truth.snare_r50 < 1.0
+    as_fp = score_drums(det(KICKS + SNARES + ghosts), LABELS, 7.0, lag_ms=0.0)
+    assert as_fp.on_drum < 1.0 and as_fp.drum_f < 1.0
+
+
+def test_minor_hits_ride_through_a_segment() -> None:
+    labels = DrumLabels(KICKS, SNARES, HATS, minor_snares=[1.4, 5.4])
+    gt = GroundTruth(pattern="t", duration_ms=10_000, hits=[], onsets=[], drums=labels)
+    seg = segment_ground_truth(gt, seek_sec=1.0, duration_ms=2000)
+    assert seg.drums is not None and seg.drums.minor_snares == [pytest.approx(0.4)] and seg.drums.minor_kicks == []
+
+
+def test_human_minor_hits_load_as_a_dont_care_set(tmp_path: Path) -> None:
+    from blinky_scoring.drum_scoring import load_drum_labels
+
+    human = _human_track(tmp_path, onsets=[
+        {"time": 1.0, "type": "kick"}, {"time": 1.4, "type": "kick", "minor": True},
+        {"time": 1.875, "type": "snare", "minor": True}, {"time": 2.0, "type": "snare"},
+    ])
+    labels = load_drum_labels(human, tmp_path / "unused.json")
+    assert labels.kicks == [1.0] and labels.snares == [2.0] and labels.hats == [1.25]
+    assert labels.minor_kicks == [1.4] and labels.minor_snares == [1.875] and labels.minor == [1.4, 1.875]
+    plain = load_drum_labels(_human_track(tmp_path), tmp_path / "unused.json")
+    assert plain.minor_kicks == [] and plain.minor_snares == [] and plain.minor == []
+
+
+def test_dont_care_matching_is_the_best_truth_first_matching() -> None:
+    """Against brute force on small random cases: the most truth hits matched, then the most minor hits."""
+    import itertools
+    import random
+
+    from blinky_scoring.drum_scoring import match_dont_care
+
+    def brute(est, ref, dc, tol):
+        targets = [(t, 1) for t in ref] + [(t, 0) for t in dc]
+        best = (0, 0)
+        for perm in itertools.permutations(range(len(targets) + len(est)), len(est)):
+            got = [targets[j] for i, j in enumerate(perm) if j < len(targets) and abs(est[i] - targets[j][0]) <= tol]
+            best = max(best, (sum(k for _, k in got), sum(1 - k for _, k in got)))
+        return best
+
+    rng = random.Random(11)
+    for _ in range(150):
+        pts = lambda n: sorted(round(rng.uniform(0, 0.3), 2) for _ in range(n))
+        est, ref, dc = pts(rng.randint(0, 4)), pts(rng.randint(0, 3)), pts(rng.randint(0, 3))
+        m = match_dont_care(est, ref, dc, 0.045)  # off the 10 ms lattice: no float ties at the window's edge
+        assert (m.tp, m.on_minor) == brute(est, ref, dc, 0.045), (est, ref, dc)
