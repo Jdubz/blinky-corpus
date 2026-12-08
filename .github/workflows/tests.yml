@@ -92,3 +92,18 @@ jobs:
         path: section-seeds/
         retention-days: 7
         if-no-files-found: ignore
+
+    # edm/minor_seeds/ likewise: scripts/minor_seeds.py's minor-hit candidates for the reviewer (a labelled hit
+    # 6 dB or more below the same drum's hits around it). Stale or missing files are notices, never failures;
+    # the regenerated files are always uploaded, which is how they're made.
+    - name: Minor seeds are current
+      if: ${{ !cancelled() }}
+      run: python scripts/minor_seeds.py --check --out minor-seeds
+    - name: Upload the regenerated minor seeds
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: minor-seeds
+        path: minor-seeds/
+        retention-days: 7
+        if-no-files-found: ignore
