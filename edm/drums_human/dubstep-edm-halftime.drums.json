@@ -6,7 +6,7 @@
   "started_from": {"source": "drums_adtof", "file": "edm/drums_adtof/dubstep-edm-halftime.kick_weighted.json", "sha256": "acb014c659d4a13699ffc50b7780fffdcba62995f609638c56ab7b17214040d2", "generator": {"algorithm": "adtof_frame_rnn", "version": 1, "params": {"package": "adtof-pytorch @ git+https://github.com/xavriley/ADTOF-pytorch@85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9", "weights_sha256": "1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320", "thresholds": [0.22, 0.24, 0.32, 0.22, 0.3], "fps": 100, "classes": {"35": "kick", "38": "snare", "42": "hihat"}, "weights": {"kick": 1.0, "snare": 1.0, "hihat": 0.0}, "min_rms": 0.005}, "attribution": "ADTOF, Zehren et al. (github.com/MZehren/ADTOF), CC BY-NC-SA 4.0"}},
   "reviewed_ranges": [[0.0, 118.727]],
   "complete": true,
-  "updated": "2026-12-01T04:32:46+00:00",
+  "updated": "2026-12-08T20:50:09+00:00",
   "notes": [
     {"text": "kicks needed almost no corrections, snares we extremely unreliable. This genre is especially noisy and the snares are often hard to identify, even for a human ear.", "range": null}
   ],

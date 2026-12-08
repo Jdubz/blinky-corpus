@@ -6,7 +6,7 @@
   "started_from": {"source": "drums_adtof", "file": "edm/drums_adtof/garage-uk-2step.kick_weighted.json", "sha256": "ce61655887e9df3bd78d0c2cb1118ea64b07bae0ac7f9b31a6155de4c0a7e76f", "generator": {"algorithm": "adtof_frame_rnn", "version": 1, "params": {"package": "adtof-pytorch @ git+https://github.com/xavriley/ADTOF-pytorch@85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9", "weights_sha256": "1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320", "thresholds": [0.22, 0.24, 0.32, 0.22, 0.3], "fps": 100, "classes": {"35": "kick", "38": "snare", "42": "hihat"}, "weights": {"kick": 1.0, "snare": 1.0, "hihat": 0.0}, "min_rms": 0.005}, "attribution": "ADTOF, Zehren et al. (github.com/MZehren/ADTOF), CC BY-NC-SA 4.0"}},
   "reviewed_ranges": [],
   "complete": false,
-  "updated": "2026-12-04T03:34:11+00:00",
+  "updated": "2026-12-08T20:50:09+00:00",
   "onsets": [
     {"time": 6.3604, "type": "kick"},
     {"time": 6.8189, "type": "snare"},

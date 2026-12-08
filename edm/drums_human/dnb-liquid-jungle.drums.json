@@ -6,7 +6,7 @@
   "started_from": {"source": "drums_adtof", "file": "edm/drums_adtof/dnb-liquid-jungle.kick_weighted.json", "sha256": "e97cb6c14ae4aef19d49e13dd24b1fa1c6c46a3310323d6c0ea8edba71e6b3da", "generator": {"algorithm": "adtof_frame_rnn", "version": 1, "params": {"package": "adtof-pytorch @ git+https://github.com/xavriley/ADTOF-pytorch@85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9", "weights_sha256": "1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320", "thresholds": [0.22, 0.24, 0.32, 0.22, 0.3], "fps": 100, "classes": {"35": "kick", "38": "snare", "42": "hihat"}, "weights": {"kick": 1.0, "snare": 1.0, "hihat": 0.0}, "min_rms": 0.005}, "attribution": "ADTOF, Zehren et al. (github.com/MZehren/ADTOF), CC BY-NC-SA 4.0"}},
   "reviewed_ranges": [[0.0, 100.032]],
   "complete": true,
-  "updated": "2026-12-01T04:49:25+00:00",
+  "updated": "2026-12-08T20:50:08+00:00",
   "notes": [
     {"text": "This track has a ghost snare before the second snare in each bar. it is slightly different and easy to miss", "range": null}
   ],
