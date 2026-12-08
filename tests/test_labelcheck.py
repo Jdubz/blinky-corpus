@@ -100,6 +100,24 @@ def test_schema_problems(repo, mutate, expect):
     assert any(expect in x for x in p), p
 
 
+def test_minor_hits_are_accepted(repo):
+    """A minor hit (musically unimportant: a ghost snare, say) is {"time", "type", "minor": true}."""
+    doc = human(repo / "edm", "a")
+    doc["onsets"][1]["minor"] = True
+    doc["onsets"][2]["minor"] = True
+    assert check(repo, "a", doc) == []
+    text = lc.dumps_doc(doc)
+    assert json.loads(text) == doc
+    assert '    {"time": 1.0, "type": "snare", "minor": true},' in text
+
+
+@pytest.mark.parametrize("value", [False, 1, "yes", None])
+def test_minor_is_true_or_absent(repo, value):
+    doc = human(repo / "edm", "a")
+    doc["onsets"][0]["minor"] = value
+    assert any("minor must be true" in x for x in check(repo, "a", doc))
+
+
 GOOD_NOTES = [{"text": "snares under the filter sweep 1:20-1:45 all dropped", "range": [1.0, 4.5]},
               {"text": "ADTOF calls the rim shots hats", "range": None},
               {"text": "kick < snare here, <b>not</b> HTML: plain text \u00e9", "range": [0.0, DUR]}]

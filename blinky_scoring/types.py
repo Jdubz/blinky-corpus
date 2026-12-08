@@ -32,13 +32,26 @@ class GroundTruthOnset:
 
 @dataclass(frozen=True)
 class DrumLabels:
-    """Kick/snare/hat times in seconds (drum_scoring.load_drum_labels, #294)."""
+    """Kick/snare/hat times in seconds (drum_scoring.load_drum_labels, #294).
+
+    `kicks` and `snares` are the truth. The owner's minor hits (`"minor": true` in a human file: real
+    onsets, musically unimportant, e.g. ghost snares) are not in them: they're `minor_kicks` and
+    `minor_snares`, a don't-care set. A detection matched to one is neither a hit nor a false positive,
+    and one left undetected is not a miss (drum_scoring.match_dont_care). Empty unless the human file
+    flags some, so callers that ignore them score exactly as before."""
 
     kicks: list[float]
     snares: list[float]
     hats: list[float]
     source: str = ""
     dropped: int = 0
+    minor_kicks: list[float] = field(default_factory=list)
+    minor_snares: list[float] = field(default_factory=list)
+
+    @property
+    def minor(self) -> list[float]:
+        """Every minor hit (kick and snare), sorted: the don't-care set for kick + snare scoring."""
+        return sorted(self.minor_kicks + self.minor_snares)
 
     def window(self, start: float, end: float, shift: float = 0.0) -> DrumLabels:
         """Labels with start <= t < end, re-timed by `shift` (a segment's seek offset)."""
@@ -46,7 +59,8 @@ class DrumLabels:
         def cut(xs: list[float]) -> list[float]:
             return [x - shift for x in xs if start <= x < end]
 
-        return DrumLabels(cut(self.kicks), cut(self.snares), cut(self.hats), self.source)
+        return DrumLabels(cut(self.kicks), cut(self.snares), cut(self.hats), self.source,
+                          minor_kicks=cut(self.minor_kicks), minor_snares=cut(self.minor_snares))
 
 
 @dataclass
