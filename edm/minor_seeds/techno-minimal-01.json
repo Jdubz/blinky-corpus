@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "track": "techno-minimal-01",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/techno-minimal-01.drums.json",
+  "labels_fingerprint": "f29c5ba129ab73637ca61413bfc2b782d934a32e6acb04216b917809ac9bd2f5",
+  "labels_complete": true,
+  "audio_sha256": "ba1c747e0e1ade47d474f3407985c74cac4671bf3e21805c25c2f8545ac74c2a"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.46875,
+ "levels": {
+  "kick": {
+   "hits": 240,
+   "median_db": -7.7,
+   "candidates": 0
+  },
+  "snare": {
+   "hits": 128,
+   "median_db": -6.5,
+   "candidates": 0
+  }
+ },
+ "candidates": []
+}

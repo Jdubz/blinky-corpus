@@ -1,0 +1,65 @@
+{
+ "schema": 1,
+ "track": "techno-dub-groove",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/techno-dub-groove.drums.json",
+  "labels_fingerprint": "9c129e692db2e06b57db9da068504088590e66e2d0a260c702bb65d04230838a",
+  "labels_complete": true,
+  "audio_sha256": "6c0ce7af5afa2e983340d74cda85e93b18a62d1af99ee5f2ebb42a5f7348a536"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.487805,
+ "levels": {
+  "kick": {
+   "hits": 240,
+   "median_db": -8.6,
+   "candidates": 19
+  },
+  "snare": {
+   "hits": 56,
+   "median_db": -13.2,
+   "candidates": 0
+  }
+ },
+ "candidates": [
+  {"time": 16.6645, "type": "kick", "db": -8.3, "why": ["quiet", "before_louder"]},
+  {"time": 18.1335, "type": "kick", "db": -9.3, "why": ["quiet", "before_louder"]},
+  {"time": 22.0355, "type": "kick", "db": -8.5, "why": ["quiet", "before_louder"]},
+  {"time": 25.9356, "type": "kick", "db": -8.7, "why": ["quiet"]},
+  {"time": 28.3796, "type": "kick", "db": -6.8, "why": ["quiet"]},
+  {"time": 28.86, "type": "kick", "db": -6.9, "why": ["quiet"]},
+  {"time": 29.3466, "type": "kick", "db": -10.1, "why": ["quiet"]},
+  {"time": 29.8353, "type": "kick", "db": -8.4, "why": ["quiet"]},
+  {"time": 30.3215, "type": "kick", "db": -13.0, "why": ["quiet"]},
+  {"time": 30.8099, "type": "kick", "db": -11.5, "why": ["quiet"]},
+  {"time": 36.5429, "type": "kick", "db": -8.2, "why": ["quiet", "before_louder"]},
+  {"time": 50.8108, "type": "kick", "db": -6.1, "why": ["quiet"]},
+  {"time": 60.5663, "type": "kick", "db": -10.8, "why": ["quiet"]},
+  {"time": 61.0484, "type": "kick", "db": -8.7, "why": ["quiet", "before_louder"]},
+  {"time": 62.0296, "type": "kick", "db": -12.5, "why": ["quiet"]},
+  {"time": 71.6599, "type": "kick", "db": -7.3, "why": ["quiet", "before_louder"]},
+  {"time": 76.5423, "type": "kick", "db": -7.5, "why": ["quiet"]},
+  {"time": 82.0299, "type": "kick", "db": -7.3, "why": ["quiet"]},
+  {"time": 86.4164, "type": "kick", "db": -9.3, "why": ["quiet"]}
+ ]
+}

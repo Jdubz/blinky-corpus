@@ -26,6 +26,8 @@ An onset may carry `"minor": true`: a real kick or snare the owner marked musica
 - A minor hit keeps its `type` and `time`, and everything that reads the hits as onsets (the grid fit, the section seeds) still sees it.
 - Scoring (`blinky_scoring.drum_scoring`): `load_drum_labels` leaves minor hits out of `kicks`/`snares` and returns them as `minor_kicks`/`minor_snares`, a don't-care set. A detection matched to one (the truth first, then the leftover detections, one-to-one at the same tolerance: `match_dont_care`) is neither a hit nor a false positive; a minor hit left undetected is not a miss. `minorR50` (the share of minor hits that got a detection; lower is better) is a diagnostic and never decides anything.
 
+**Seed candidates** are not in the human file. They live in `edm/minor_seeds/<stem>.json` (`scripts/minor_seeds.py`, the rule in `blinky_scoring/minor_seeds.py`): labelled hits 6 dB or more below the same drum's hits around them, measured from the audio. The page outlines each one; it becomes minor only when the owner flags it. Only the owner's flags are truth.
+
 ### Reviewer notes
 
 A human file may carry the reviewers' notes: patterns they noticed while correcting, such as "snares under the filter sweep 1:20–1:45 all dropped" or "ADTOF calls the rim shots hats". They feed the next round of suspect-map and seed tuning (`scripts/drum_suspect_eval.py`, `load_notes`).

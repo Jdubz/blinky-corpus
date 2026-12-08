@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "track": "dnb-energetic-breakbeat",
+ "purpose": "Minor-hit candidates for the drum reviewer (blinky_time labels-service/): labelled kicks and snares well below the level of the same drum's hits around them (ghost notes, say). Suggestions, never truth: the owner marks a hit \"minor\": true or leaves it, and only those flags count (blinky_scoring.drum_scoring.load_drum_labels).",
+ "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
+ "inputs": {
+  "labels": "edm/drums_human/dnb-energetic-breakbeat.drums.json",
+  "labels_fingerprint": "ee33138b63a3b76e3cd1f0d2b0eec7a8048c21dc6bfece5e53487f7e1bd7a13b",
+  "labels_complete": true,
+  "audio_sha256": "daf9c5cef4faa5da2d10750cdbb6bbb704a9a26e1e15ad7fc33790549a73cc89"
+ },
+ "params": {
+  "sr": 22050,
+  "win": 512,
+  "hop": 220,
+  "peak_window_s": 0.05,
+  "bands_hz": {
+   "kick": [
+    30.0,
+    150.0
+   ],
+   "snare": [
+    150.0,
+    5000.0
+   ]
+  },
+  "quiet_db": 6.0,
+  "neighbour_bars": 2,
+  "min_neighbours": 3
+ },
+ "beat_s": 0.333333,
+ "levels": {
+  "kick": {
+   "hits": 171,
+   "median_db": -8.1,
+   "candidates": 2
+  },
+  "snare": {
+   "hits": 155,
+   "median_db": -10.9,
+   "candidates": 1
+  }
+ },
+ "candidates": [
+  {"time": 22.6869, "type": "kick", "db": -6.9, "why": ["quiet"]},
+  {"time": 102.3314, "type": "snare", "db": -6.0, "why": ["quiet"]},
+  {"time": 102.6882, "type": "kick", "db": -6.3, "why": ["quiet"]}
+ ]
+}
