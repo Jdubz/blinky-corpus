@@ -6,7 +6,7 @@
   "started_from": {"source": "drums_adtof", "file": "edm/drums_adtof/dnb-energetic-breakbeat.kick_weighted.json", "sha256": "c8011844fd91c3785789ca2d7d301bcf9f97b86bf52f0648336a4396146133e6", "generator": {"algorithm": "adtof_frame_rnn", "version": 1, "params": {"package": "adtof-pytorch @ git+https://github.com/xavriley/ADTOF-pytorch@85c192e78f716ea0b111cc8a5ee4a8f6a3a4f8a9", "weights_sha256": "1bc986e596ec47ba0b44916f87cd4a39f0b2bec23596df3fb5d0e87749217320", "thresholds": [0.22, 0.24, 0.32, 0.22, 0.3], "fps": 100, "classes": {"35": "kick", "38": "snare", "42": "hihat"}, "weights": {"kick": 1, "snare": 1, "hihat": 0}, "min_rms": 0.005}, "attribution": "ADTOF, Zehren et al. (github.com/MZehren/ADTOF), CC BY-NC-SA 4.0"}},
   "reviewed_ranges": [[0.0, 142.707]],
   "complete": true,
-  "updated": "2026-11-30T05:25:21+00:00",
+  "updated": "2026-12-08T22:39:21+00:00",
   "notes": [
     {"text": "This track uses a lot of filter sweeps. when the full mix plays the tracking is excellent. However as soon as the high pass filter engages we get a lot of false positive snares.", "range": null}
   ],
@@ -128,7 +128,7 @@
     {"time": 50.6925, "type": "kick"},
     {"time": 51.0244, "type": "snare"},
     {"time": 51.1916, "type": "kick"},
-    {"time": 51.4384, "type": "kick"},
+    {"time": 51.4239, "type": "kick"},
     {"time": 51.6911, "type": "snare"},
     {"time": 52.0234, "type": "kick"},
     {"time": 52.3627, "type": "snare"},
