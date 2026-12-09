@@ -4,6 +4,7 @@ seeds are current" step checks the checked-in files against the script. Needs nu
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -120,3 +121,74 @@ def test_the_script_reads_minor_flags_and_dumps_one_candidate_per_line() -> None
     assert script.differences(full, full) == []
     moved = {**full, "candidates": [{**d["candidates"][0], "time": 1.001}, d["candidates"][1]]}
     assert script.differences(full, moved) != []
+
+
+def _script_on(tmp_path: Path, monkeypatch, x, labels):
+    """scripts/minor_seeds.py on a one-track corpus in tmp: the synthetic audio for the decode, a fixed beat."""
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import minor_seeds as script
+
+    edm = tmp_path / "edm"
+    (edm / "drums_human").mkdir(parents=True)
+    (edm / "t.mp3").write_bytes(b"synthetic")
+    monkeypatch.setattr(script, "decode", lambda mp3: x)
+    monkeypatch.setattr(script.S, "grid_of", lambda k, s, dur: (SimpleNamespace(beat_s=BEAT), {"beat_s": BEAT}))
+    onsets = sorted(({"time": t, "type": ty} for ty in ("kick", "snare") for t, _ in labels[ty]),
+                    key=lambda o: o["time"])
+    human = edm / "drums_human" / "t.drums.json"
+
+    def write(minor: set[float]) -> None:
+        ons = [{**o, "minor": True} if o["time"] in minor else o for o in onsets]
+        human.write_text(json.dumps({"duration": len(x) / SR, "onsets": ons}))
+
+    def run(*argv: str) -> int:
+        monkeypatch.setattr(sys, "argv", ["minor_seeds.py", "--edm", str(edm), *argv])
+        return script.main()
+
+    return script, edm, write, run
+
+
+def test_a_minor_flag_makes_the_file_stale_not_a_failure(tmp_path, monkeypatch, capsys) -> None:
+    """The owner flags a candidate minor (Q), then takes a flag back: --check calls the file stale, a notice, and
+    passes; the labels batch publishes. With the section seeds' fingerprint (kick and snare times only) the flag
+    went unseen, the file read as current and --check failed on the changed candidates: that mutant must fail."""
+    x, labels, ghost = track()
+    script, edm, write, run = _script_on(tmp_path, monkeypatch, x, labels)
+    write(set())
+    assert run() == 0
+    made = json.loads((edm / "minor_seeds" / "t.json").read_text())
+    assert [c["time"] for c in made["candidates"]] == [ghost]
+    assert run("--check", "--out", str(tmp_path / "check")) == 0  # unchanged: current, compared
+    assert "1 candidate files current, 0 stale" in capsys.readouterr().out
+
+    write({ghost})  # flagged: no candidate left, so the file is stale
+    assert run("--check", "--out", str(tmp_path / "check")) == 0
+    out = capsys.readouterr().out
+    assert "minor flags changed" in out and "0 candidate files current, 1 stale" in out
+
+    assert run() == 0  # regenerated with the flag, then the flag taken back: stale again, still a pass
+    write(set())
+    assert run("--check", "--out", str(tmp_path / "check")) == 0
+    assert "0 candidate files current, 1 stale" in capsys.readouterr().out
+
+    assert run() == 0  # made without flags (the same hash either way), then the owner flags the ghost
+    write({ghost})
+    assert run("--check", "--out", str(tmp_path / "check")) == 0
+    assert "0 candidate files current, 1 stale" in capsys.readouterr().out
+    # The mutant: the old fingerprint can't see the flag, the file reads as current and the candidates differ.
+    monkeypatch.setattr(script, "labels_fingerprint", lambda doc: script.fingerprint(*script.drums(doc)))
+    assert run("--check", "--out", str(tmp_path / "check")) == 1
+    assert "::error" in capsys.readouterr().out
+
+
+def test_without_minor_flags_the_fingerprint_is_the_section_seeds() -> None:
+    """The files made before any flag stay current: no flag, the same hash as the section seeds'."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import minor_seeds as script
+
+    doc = {"onsets": [{"time": 1.0, "type": "kick"}, {"time": 1.5, "type": "snare"}]}
+    flagged = {"onsets": [{"time": 1.0, "type": "kick"}, {"time": 1.5, "type": "snare", "minor": True}]}
+    assert script.labels_fingerprint(doc) == script.fingerprint([1.0], [1.5])
+    assert script.labels_fingerprint(flagged) != script.labels_fingerprint(doc)
