@@ -5,7 +5,7 @@
  "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/dnb-energetic-breakbeat.drums.json",
-  "labels_fingerprint": "ee33138b63a3b76e3cd1f0d2b0eec7a8048c21dc6bfece5e53487f7e1bd7a13b",
+  "labels_fingerprint": "ad1e33d5edced78c7e4a9e6b66e13a65c834dc2bbe884de9122e979d60a4f7ea",
   "labels_complete": true,
   "audio_sha256": "daf9c5cef4faa5da2d10750cdbb6bbb704a9a26e1e15ad7fc33790549a73cc89"
  },
@@ -28,7 +28,7 @@
   "neighbour_bars": 2,
   "min_neighbours": 3
  },
- "beat_s": 0.333333,
+ "beat_s": 0.333334,
  "levels": {
   "kick": {
    "hits": 171,

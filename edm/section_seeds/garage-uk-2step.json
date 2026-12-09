@@ -5,7 +5,7 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/garage-uk-2step.drums.json",
-  "labels_fingerprint": "55c189a238d75cf07effd500116592ac79b770c9c37ef682907d808114dac8e1",
+  "labels_fingerprint": "0522b7354cecd98a8c54056f806c9cda1b28f9551cf12d99d2a2e4ba435c36f4",
   "labels_complete": true,
   "audio_sha256": "f6da120f267d7d69467ab9414b5593f0fe3e3c375e09e6e766acf1a04555a70e"
  },
@@ -26,18 +26,18 @@
  },
  "grid": {
   "bpm": 130.0025,
-  "beat_s": 0.46153,
-  "origin_s": 0.8192,
+  "beat_s": 0.461529,
+  "origin_s": 0.8193,
   "slots_per_bar": 16,
   "fit_within_12ms": 0.859,
-  "fit_residual_ms_median": 2.46
+  "fit_residual_ms_median": 2.43
  },
  "bars": 88,
  "seeds": [
   {"time": 6.3576, "bar": 4, "type": null, "why": ["pattern"]},
-  {"time": 8.2037, "bar": 5, "type": null, "why": ["harmony"]},
+  {"time": 8.2038, "bar": 5, "type": null, "why": ["harmony"]},
   {"time": 48.8183, "bar": 27, "type": null, "why": ["pattern"]},
-  {"time": 155.8933, "bar": 85, "type": null, "why": ["harmony"]},
-  {"time": 157.7394, "bar": 86, "type": null, "why": ["pattern"]}
+  {"time": 155.893, "bar": 85, "type": null, "why": ["harmony"]},
+  {"time": 157.7392, "bar": 86, "type": null, "why": ["pattern"]}
  ]
 }

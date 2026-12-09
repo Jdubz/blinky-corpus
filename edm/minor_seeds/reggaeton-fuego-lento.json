@@ -5,7 +5,7 @@
  "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/reggaeton-fuego-lento.drums.json",
-  "labels_fingerprint": "bc4dcb1aeb28ef278ce28bd366ec34c8b3bbaa90596cfd5296e492f5b82cce9b",
+  "labels_fingerprint": "9b558732dfb85999634cc9aa7d3dabd845c3da0b182e9189bba0831f0e845681",
   "labels_complete": true,
   "audio_sha256": "8086adf07df87b59b70e07c85e3bfffac4b395a2b86f618fcfbac45e6cf203c3"
  },
@@ -28,7 +28,7 @@
   "neighbour_bars": 2,
   "min_neighbours": 3
  },
- "beat_s": 0.326054,
+ "beat_s": 0.326052,
  "levels": {
   "kick": {
    "hits": 80,
@@ -38,17 +38,16 @@
   "snare": {
    "hits": 68,
    "median_db": -9.6,
-   "candidates": 12
+   "candidates": 10
   }
  },
  "candidates": [
   {"time": 1.7957, "type": "kick", "db": -6.1, "why": ["quiet"]},
-  {"time": 3.5955, "type": "snare", "db": -10.5, "why": ["quiet"]},
+  {"time": 3.5955, "type": "snare", "db": -10.8, "why": ["quiet"]},
   {"time": 6.1974, "type": "snare", "db": -14.0, "why": ["quiet"]},
   {"time": 9.628, "type": "kick", "db": -15.4, "why": ["quiet"]},
   {"time": 11.43, "type": "snare", "db": -7.8, "why": ["quiet"]},
-  {"time": 15.34, "type": "snare", "db": -7.9, "why": ["quiet"]},
-  {"time": 17.9439, "type": "snare", "db": -9.8, "why": ["quiet"]},
+  {"time": 15.34, "type": "snare", "db": -8.4, "why": ["quiet"]},
   {"time": 20.0573, "type": "kick", "db": -11.8, "why": ["quiet"]},
   {"time": 33.0999, "type": "kick", "db": -7.1, "why": ["quiet"]},
   {"time": 33.5876, "type": "snare", "db": -21.7, "why": ["quiet"]},
@@ -58,7 +57,6 @@
   {"time": 67.6627, "type": "kick", "db": -8.6, "why": ["quiet"]},
   {"time": 68.3101, "type": "kick", "db": -7.2, "why": ["quiet"]},
   {"time": 74.8353, "type": "kick", "db": -6.5, "why": ["quiet"]},
-  {"time": 75.3291, "type": "snare", "db": -8.9, "why": ["quiet"]},
   {"time": 85.2685, "type": "kick", "db": -8.5, "why": ["quiet"]},
   {"time": 85.7607, "type": "snare", "db": -13.9, "why": ["quiet"]},
   {"time": 86.5717, "type": "kick", "db": -7.0, "why": ["quiet"]},

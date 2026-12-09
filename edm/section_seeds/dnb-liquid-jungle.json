@@ -5,7 +5,7 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/dnb-liquid-jungle.drums.json",
-  "labels_fingerprint": "dbead277f94569f85916dd4f5820226d975983882df6caefffb84c230e171d2d",
+  "labels_fingerprint": "a4967f283dd3757074f9d58d5ec57d57900bba9a2a83d0df601c4ca067b196b4",
   "labels_complete": true,
   "audio_sha256": "530fc7ffcccdbba146c4aae4642aacc07609b0d316e5a8c0baffefee282c4dfd"
  },
@@ -25,17 +25,17 @@
   "clp_gamma": 100.0
  },
  "grid": {
-  "bpm": 170.9995,
-  "beat_s": 0.350878,
-  "origin_s": 0.0199,
+  "bpm": 170.9991,
+  "beat_s": 0.350879,
+  "origin_s": 0.0197,
   "slots_per_bar": 16,
-  "fit_within_12ms": 0.989,
-  "fit_residual_ms_median": 4.08
+  "fit_within_12ms": 0.986,
+  "fit_residual_ms_median": 4.13
  },
  "bars": 71,
  "seeds": [
-  {"time": 5.6339, "bar": 5, "type": null, "why": ["pattern"]},
-  {"time": 84.2306, "bar": 61, "type": "breakdown", "why": ["pattern", "kicks", "harmony"]},
-  {"time": 94.0552, "bar": 68, "type": null, "why": ["harmony"]}
+  {"time": 5.6338, "bar": 5, "type": null, "why": ["pattern"]},
+  {"time": 84.2307, "bar": 61, "type": "breakdown", "why": ["pattern", "kicks", "harmony"]},
+  {"time": 94.0553, "bar": 68, "type": null, "why": ["harmony"]}
  ]
 }

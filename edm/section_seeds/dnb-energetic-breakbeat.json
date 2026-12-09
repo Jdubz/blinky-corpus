@@ -5,7 +5,7 @@
  "generator": "scripts/section_seeds.py (blinky_scoring/section_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/dnb-energetic-breakbeat.drums.json",
-  "labels_fingerprint": "ee33138b63a3b76e3cd1f0d2b0eec7a8048c21dc6bfece5e53487f7e1bd7a13b",
+  "labels_fingerprint": "ad1e33d5edced78c7e4a9e6b66e13a65c834dc2bbe884de9122e979d60a4f7ea",
   "labels_complete": true,
   "audio_sha256": "daf9c5cef4faa5da2d10750cdbb6bbb704a9a26e1e15ad7fc33790549a73cc89"
  },
@@ -25,24 +25,24 @@
   "clp_gamma": 100.0
  },
  "grid": {
-  "bpm": 180.0,
-  "beat_s": 0.333333,
-  "origin_s": 0.0237,
+  "bpm": 179.9998,
+  "beat_s": 0.333334,
+  "origin_s": 0.0236,
   "slots_per_bar": 16,
-  "fit_within_12ms": 0.988,
-  "fit_residual_ms_median": 1.21
+  "fit_within_12ms": 0.985,
+  "fit_residual_ms_median": 1.24
  },
  "bars": 107,
  "seeds": [
-  {"time": 12.0237, "bar": 10, "type": null, "why": ["pattern"]},
+  {"time": 12.0236, "bar": 10, "type": null, "why": ["pattern"]},
   {"time": 21.357, "bar": 17, "type": null, "why": ["pattern"]},
-  {"time": 64.0236, "bar": 49, "type": null, "why": ["pattern"]},
-  {"time": 66.6903, "bar": 51, "type": "breakdown", "why": ["pattern", "kicks"]},
-  {"time": 76.0236, "bar": 58, "type": null, "why": ["pattern"]},
-  {"time": 85.3569, "bar": 65, "type": null, "why": ["pattern"]},
-  {"time": 86.6903, "bar": 66, "type": "drop", "why": ["kicks"]},
-  {"time": 129.3569, "bar": 98, "type": null, "why": ["pattern"]},
-  {"time": 130.6902, "bar": 99, "type": "breakdown", "why": ["kicks"]},
-  {"time": 137.3569, "bar": 104, "type": null, "why": ["harmony"]}
+  {"time": 64.0237, "bar": 49, "type": null, "why": ["pattern"]},
+  {"time": 66.6904, "bar": 51, "type": "breakdown", "why": ["pattern", "kicks"]},
+  {"time": 76.0238, "bar": 58, "type": null, "why": ["pattern"]},
+  {"time": 85.3571, "bar": 65, "type": null, "why": ["pattern"]},
+  {"time": 86.6904, "bar": 66, "type": "drop", "why": ["kicks"]},
+  {"time": 129.3572, "bar": 98, "type": null, "why": ["pattern"]},
+  {"time": 130.6905, "bar": 99, "type": "breakdown", "why": ["kicks"]},
+  {"time": 137.3572, "bar": 104, "type": null, "why": ["harmony"]}
  ]
 }

@@ -5,7 +5,7 @@
  "generator": "scripts/minor_seeds.py (blinky_scoring/minor_seeds.py)",
  "inputs": {
   "labels": "edm/drums_human/dubstep-edm-halftime.drums.json",
-  "labels_fingerprint": "de41fb4f4a116e22baf52b601d326fd9be869a00980a7cd6550351e06d0db49a",
+  "labels_fingerprint": "841191143bbdf27f1ebc491f8b074cf5ebc05ebe242110ee153d5c3d03defa18",
   "labels_complete": true,
   "audio_sha256": "2877b1c0a77047abb158031bea151954afee243fad44e740d62e39935abda24e"
  },
@@ -28,7 +28,7 @@
   "neighbour_bars": 2,
   "min_neighbours": 3
  },
- "beat_s": 0.333335,
+ "beat_s": 0.333334,
  "levels": {
   "kick": {
    "hits": 143,
