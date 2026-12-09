@@ -3,9 +3,10 @@
 
 The rule is blinky_scoring/minor_seeds.py's: a labelled kick or snare 6 dB or more below the same drum's hits
 around it (its level read from the audio in the drum's band, as Riley & Dixon estimate velocity), noting when a
-louder hit of the same drum follows within a beat. Each file records the labels it was made from (the same
-fingerprint as the section seeds: the human file's kick and snare times, so flagging a hit minor doesn't make
-it stale), the audio's sha256, the beat and the rule's constants. The drum reviewer (blinky_time
+louder hit of the same drum follows within a beat. Each file records the labels it was made from (the section
+seeds' fingerprint of the human file's kick and snare times, and with any hit flagged minor the minor hits too:
+a flag drops its hit from the candidates and the reference levels, so flagging or unflagging one makes the file
+stale), the audio's sha256, the beat and the rule's constants. The drum reviewer (blinky_time
 labels-service/) reads them from the corpus checkout and outlines each candidate's label; the owner marks it
 minor (Q) or leaves it. Only the owner's "minor": true flags are truth (blinky_scoring.drum_scoring).
 
@@ -48,6 +49,19 @@ def labelled(doc: dict) -> dict[str, list[tuple[float, bool]]]:
     return out
 
 
+def labels_fingerprint(doc: dict) -> str:
+    """The labels a candidate file was made from. Without minor flags it is the section seeds' fingerprint (the
+    kick and snare times), so files made before any flag stay current; with flags it covers the minor hits too,
+    since they change the candidates: a flag added or taken back makes the file stale (a notice in --check),
+    never a mismatch."""
+    kicks, snares = drums(doc)
+    minor = sorted([float(o["time"]), o["type"]] for o in doc["onsets"] if o.get("minor") is True)
+    if not minor:
+        return fingerprint(kicks, snares)
+    blob = json.dumps({"kick": sorted(kicks), "snare": sorted(snares), "minor": minor}, separators=(",", ":"))
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
 def build(edm: Path, stem: str) -> dict:
     human = edm / "drums_human" / f"{stem}.drums.json"
     doc = json.loads(human.read_text())
@@ -60,7 +74,7 @@ def build(edm: Path, stem: str) -> dict:
         "track": stem,
         "purpose": PURPOSE,
         "generator": GENERATOR,
-        "inputs": {"labels": f"edm/drums_human/{stem}.drums.json", "labels_fingerprint": fingerprint(kicks, snares),
+        "inputs": {"labels": f"edm/drums_human/{stem}.drums.json", "labels_fingerprint": labels_fingerprint(doc),
                    "labels_complete": doc.get("complete") is True,
                    "audio_sha256": hashlib.sha256(mp3.read_bytes()).hexdigest()},
         "params": M.params(),
@@ -111,8 +125,8 @@ def main() -> int:
         path = have / f"{stem}.json"
         rel = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
         want = json.loads(path.read_text()) if args.check and path.exists() else None
-        fresh = want is not None and want["inputs"].get("labels_fingerprint") == fingerprint(
-            *drums(json.loads((args.edm / "drums_human" / f"{stem}.drums.json").read_text())))
+        fresh = want is not None and want["inputs"].get("labels_fingerprint") == labels_fingerprint(
+            json.loads((args.edm / "drums_human" / f"{stem}.drums.json").read_text()))
         try:
             d = build(args.edm, stem)
         except ValueError as e:
@@ -135,8 +149,8 @@ def main() -> int:
             print(f"::notice::{stem}: no candidate file yet (generate with scripts/minor_seeds.py if wanted)")
             stale += 1
         elif not fresh:
-            print(f"::notice file={rel}::{stem}: the kick and snare labels changed since these candidates were made "
-                  "(stale, not compared; regenerate with scripts/minor_seeds.py if wanted)")
+            print(f"::notice file={rel}::{stem}: the kick and snare labels or their minor flags changed since these "
+                  "candidates were made (stale, not compared; regenerate with scripts/minor_seeds.py if wanted)")
             stale += 1
         else:
             why = differences(want, d)
