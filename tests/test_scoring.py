@@ -133,6 +133,31 @@ def test_signal_gaps_peak_mode_captures_onset_max() -> None:
     assert row.cohens_d > 0.5
 
 
+def test_signal_gaps_peak_mode_is_frame_order_independent() -> None:
+    """Peak mode bisects the frame times: frames out of stream order (a wall-clock fallback
+    timestamp) must give the same peaks as the same frames in time order."""
+    audio_start = 1_700_000_000_000.0
+    rows = [(0.1, {"sig": 0.1}), (0.2, {"sig": 0.1}), (0.48, {"sig": 1.0}), (0.50, {"sig": 3.0}),
+            (0.52, {"sig": 2.0}), (0.9, {"sig": 0.1}), (1.0, {"sig": 0.1}), (1.48, {"sig": 1.5}),
+            (1.50, {"sig": 4.0}), (1.52, {"sig": 2.5}), (1.9, {"sig": 0.1})]
+    gt_times = [0.5, 1.5]
+
+    def peak(frames: list[tuple[float, dict[str, float]]]):
+        data = TestData(
+            duration=2000.0,
+            start_time=audio_start,
+            transients=_transients_matching_gt(audio_start, gt_times),
+            music_states=[],
+            signal_frames=_mk_frames(audio_start, frames),
+        )
+        return [g for g in score_device_run(data, audio_start, _mk_gt(gt_times)).signals if g.mode == "peak"]
+
+    in_order = peak(rows)
+    shuffled = peak([rows[8], *rows[:8], *rows[9:]])  # the 1.5 s peak arrives first
+    assert in_order[0].onset_mean == 3.5 and in_order[0].n_onset == 2
+    assert shuffled == in_order
+
+
 def test_signal_gaps_frame_mode_vs_peak_mode() -> None:
     """Frame and peak modes both report but peak-mode |d| >= frame-mode |d|.
 

@@ -28,9 +28,11 @@ V6  the kick-coincidence test, then V1: drop a V0 snare within 30 ms of a V0 kic
 V7  V1, keeping only the snares that ADTOF on the drum stem (edm/drums_adtof_stem/) also has within
     +-50 ms. No parameter of its own; defined after all eight complete reviews were seen, so the next
     review is its test.
-Every parameter is fixed without the labels it is scored on. Results and what they mean:
-docs/DRUM_LABEL_FINDINGS.md. ``changed`` is each variant's share of V0's snares removed or added
-(matched within 50 ms): the "no unreviewed track changes by more than 30%" check.
+Every parameter is fixed without the labels it is scored on, except V6's KICK_CRACK_X (fitted on the
+first four complete reviews: V6's scores there are in-sample, held out only on the rest) and V5's window
+(informed by reggaeton). Results and what they mean: docs/DRUM_LABEL_FINDINGS.md. ``changed`` is each
+variant's share of V0's snares removed or added (matched within 50 ms): the "no unreviewed track changes by
+more than 30%" check.
 
     python scripts/adtof_post.py [--edm edm] [--features DIR] [--audio]
 
