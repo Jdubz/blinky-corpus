@@ -148,6 +148,8 @@ jobs:
 
       # Posts ONLY a verdict actually received; malformed output is refused, never
       # papered over. Recovery for a crashed run: `gh run rerun <id>`.
+      # The publisher runs from the base branch, never the PR head: it holds a write token, and a PR that
+      # edits the script must not be able to post its own clean verdict.
       - name: Post the review verdict
         if: always()
         continue-on-error: true
@@ -157,7 +159,10 @@ jobs:
           SHA: ${{ steps.rev.outputs.sha }}
           STRUCTURED: ${{ steps.claude-review.outputs.structured_output }}
           CHANGED_FILES: ${{ steps.diff.outputs.files }}
-        run: bash scripts/post-review-verdict.sh
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git show "origin/$BASE_REF:scripts/post-review-verdict.sh" > "$RUNNER_TEMP/post-review-verdict.sh"
+          bash "$RUNNER_TEMP/post-review-verdict.sh"
 
       # The review is advisory (continue-on-error above), EXCEPT for authentication. An expired Claude
       # token silently disabled every review from ~2026-11-07 to 2026-12-01 while this job stayed green:
@@ -186,9 +191,10 @@ jobs:
           flagged=$(jq -r 'any(.[]; .type == "assistant" and (.error // "") == "authentication_failed")' "$EXEC_FILE" 2>/dev/null || echo false)
           # A 401, or an error result whose text is an auth error: `result` on a failed success,
           # `errors[]` on the error subtypes (error_during_execution, error_max_turns). A 403 is a
-          # model-access refusal, not an expired token.
+          # model-access refusal, not an expired token, even when its text says "OAuth token".
           if [ "$flagged" = "true" ] || jq -e '.api_error_status == 401
-                    or (.is_error == true and (([.result // empty] + [.errors[]?]) | map(tostring) | join(" ")
+                    or (.is_error == true and (.api_error_status // 0) != 403
+                        and (([.result // empty] + [.errors[]?]) | map(tostring) | join(" ")
                         | test("Failed to authenticate|authentication_error|OAuth (access )?token|invalid x-api-key"; "i")))' \
                <<<"$res" >/dev/null; then
             msg=$(jq -r '([.result // empty] + [.errors[]?] | map(tostring) | join(" ") | if . == "" then "authentication error" else . end) | .[0:300]' <<<"$res")

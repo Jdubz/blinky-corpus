@@ -612,7 +612,12 @@ def score_device_run(
         # For each GT onset, keep ONE sample per signal: the max value within
         # ±HYBRID_ONSET_WINDOW_SEC. Non-onset pool stays frame-level (reuses
         # non_sum / non_sqsum from above). Matches offline Phase 1 exactly.
-        # frame_t / frame_vals were populated during the frame-mode loop above.
+        # frame_t / frame_vals were populated during the frame-mode loop above, in stream
+        # order; the bisect needs time order (a frame without a firmware ts falls back to the
+        # wall clock, which can land it out of order).
+        order = sorted(range(len(frame_t)), key=frame_t.__getitem__)
+        frame_t = [frame_t[i] for i in order]
+        frame_vals = [frame_vals[i] for i in order]
         if non_count > 1 and len(ref_onsets):
             peak_sum: dict[str, float] = {n: 0.0 for n in signal_names}
             peak_sqsum: dict[str, float] = {n: 0.0 for n in signal_names}

@@ -349,7 +349,7 @@ Training decodes each FMA clip whole and chunks it (blinky_time `ml-training/scr
 - **On the Spark (2026-12-01, a probe job in the training image, plus the transcribe engine on the same files):**
   - The training image (`torch-cu130`) decodes through librosa 1.0.0, soundfile 0.14.0 and libsndfile 1.2.2. It has no ffmpeg or audioread, so `librosa.load` can only use libsndfile. Against soundfile itself it shows zero lag on 9 training clips and 3 edm/ tracks, and the 16 kHz load (training prep) against the 44.1 kHz load (ADTOF) also shows zero lag.
   - Sample counts match the test box's libsndfile and ffmpeg exactly (1,323,119 or 1,321,967 per clip). All 9 clips carry an `Info` tag with encoder delay 0.
-  - The transcribe engine image (`spark-audio`, where edm/drums_adtof_act/ came from) gives the same decode. On one training clip and one edm/ track its librosa-flux onset envelope matches the training image's to 5e-6 at zero lag (1.45 ms frames). Its ADTOF activations match to 2.5e-4 at zero lag, which is the engine's 5-decimal rounding.
+  - The transcribe engine image (`spark-audio`, where edm/drums_adtof_act/ came from) gives the same decode. On one training clip and one edm/ track its librosa-flux onset envelope matches the training image's to 5e-6 at zero lag (1.45 ms frames). Its ADTOF activations match to 2.5e-4 at zero lag. The engine's 5-decimal rounding accounts for at most 5e-6 of that; the source of the rest wasn't traced.
   - So the offset between label decode and feature decode is 0 samples.
 
 ## The training-corpus run (2026-12-01)
@@ -360,7 +360,7 @@ blinky_time's `ml-training/adtof_corpus_job.py` runs as Spark `gpu_task` batches
 - **All published:** 116 files plus the provenance. Every clip is 2,998–3,001 frames, about 30 s.
 - **Picker parity is exact:** the copied picker matches adtof-pytorch's own on all 3,499 kicks, 2,448 snares and 5,501 hi-hats.
 - **The labels reproduce:** `refine()` re-run on the test box from the published activations gives the same labels, changes and flags on all 58 clips.
-- **The gate passes on 21 of 58 clips.** 31 have no dominant snare slot (the top slot is in 33–57% of the bars), 2 have too few hits for a grid, and 1 fails on the 30% cap. FMA's electronic subset holds far more than four-on-the-floor.
+- **The gate passes on 21 of 58 clips.** 31 have no dominant snare slot (the top slot is in 33–57% of the bars), 2 have too few hits for a grid, and 1 fails on the 30% cap. That accounts for 55: the other 3 clips' verdicts weren't recorded here, and the per-clip results are in the Spark's object store, not this repo, so they can't be recounted from it. FMA's electronic subset holds far more than four-on-the-floor.
 - **V2 changes 201 snares** (2,448 → 2,311). No clip changes by more than 27.5%; the median on gated clips is 16%.
 - **Flags:** 514 kick pattern breaks, 284 snares the stem run lacks, 199 uncapped pattern breaks, 58 pattern breaks.
 - **Cost:** 0.16 s per clip (median, mix and stem, on the GPU) and 0.40 GiB of GPU memory at peak. The job took 28 s from start to finish. Storage is 69 KB per clip (12.9 KB of labels, 56 KB of activations).
@@ -368,7 +368,7 @@ blinky_time's `ml-training/adtof_corpus_job.py` runs as Spark `gpu_task` batches
 
 **The full run** launched the same day as 16 batches, one per two-digit id prefix (121–582 clips each), at priority 0. They are idempotent and resumable (blinky_time `ml-training/scripts/adtof_corpus_submit.py status`). In the first batch (121 clips: 57 s, of which 20 s labelling), 43 clips had too few kicks and snares for a grid and keep ADTOF's labels. Picker parity was exact again.
 
-**The full run finished 2026-12-01: all 6,093 clips are labelled.** Twelve prefixes ran with their drum stems. Four (07, 09, 11, 13) failed staging every time, on the same objects: 7 drum-stem files in the object store list their size but return no bytes, even for a 1 KB range read (`htdemucs/070967/other.wav`, `073124/other.wav`, `073340/bass.wav`, `097910/drums.wav`, `112768/drums.wav`, `116342/other.wav`, `131190/bass.wav`). Those four prefixes were relabelled from the mix alone: their labels and V2 are the same as with stems, but they carry no "snare the stem run lacks" flags. The unreadable stems are an object-store integrity problem to fix (re-separate those 7 clips, and check the store), not a labelling one.
+**The full run finished 2026-12-01: all 6,093 clips are labelled.** Twelve prefixes ran with their drum stems. Four (07, 09, 11, 13) failed staging every time, on the same objects: 7 stem files in the object store list their size but return no bytes, even for a 1 KB range read (`htdemucs/070967/other.wav`, `073124/other.wav`, `073340/bass.wav`, `097910/drums.wav`, `112768/drums.wav`, `116342/other.wav`, `131190/bass.wav`). Those four prefixes were relabelled from the mix alone: their labels and V2 are the same as with stems, but they carry no "snare the stem run lacks" flags. The unreadable stems are an object-store integrity problem to fix (re-separate those 7 clips, and check the store), not a labelling one.
 
 ## The adapted training labels (generator v3, 2026-12-02)
 

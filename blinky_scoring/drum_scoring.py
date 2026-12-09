@@ -6,7 +6,8 @@ F1 scored 0.68 while the hat looked "almost entirely random" (#280), so a run is
   kick_r50, kick_r30  share of kicks with a detection within +-50 / +-30 ms
   snare_r50           share of snares with a detection within +-50 ms (PROVISIONAL until #284)
   on_drum             share of detections within +-50 ms of a kick or snare
-  drum_f              F1 of detections against kicks + snares at +-50 ms
+  drum_f              F1 of detections against the drum hits (kicks + snares, a kick and a snare in unison
+                      one hit: `drum_hits`) at +-50 ms
   lone_hat            share of lone hats (no kick or snare within 50 ms) that fired a detection
   det_per_s           detections per second
   minor_r50           diagnostic only (lower is better): share of the owner's minor hits that got a detection
@@ -62,6 +63,7 @@ CLEAN_MIN_SYSTEMS = 2
 DRUM_TOL_SEC = 0.050
 TIGHT_TOL_SEC = 0.030
 LONE_HAT_SEC = 0.050
+SAME_HIT_SEC = 0.030  # a kick and a snare this close are one drum hit to a detector (one onset)
 
 
 @dataclass
@@ -189,7 +191,9 @@ def load_drum_labels(kw_path: Path, consensus_path: Path) -> DrumLabels:
         if data.get("audio_sha256") != _sha256(audio):
             raise ValueError(f"{kw_path}: audio_sha256 doesn't match {audio}: the labels are for "
                              "other audio")
-        onsets = data.get("onsets", [])
+        if "onsets" not in data:  # malformed, never empty truth
+            raise ValueError(f"{kw_path}: human drum labels have no 'onsets'")
+        onsets = data["onsets"]
 
         def human(kind: str, minor: bool) -> list[float]:
             return sorted(o["time"] for o in onsets if o["type"] == kind and (o.get("minor") is True) == minor)
@@ -212,7 +216,9 @@ def load_drum_labels(kw_path: Path, consensus_path: Path) -> DrumLabels:
     if data.get("skipped"):
         raise ValueError(f"{kw_path}: drum labels marked skipped (separation failed upstream)")
     if kw_path.parent.name == ADTOF_DIR:
-        kept = data.get("onsets", [])
+        if "onsets" not in data:
+            raise ValueError(f"{kw_path}: ADTOF drum labels have no 'onsets'")
+        kept = data["onsets"]
     else:
         kept = clean_kick_weighted(data, json.loads(consensus_path.read_text()))
 
@@ -287,6 +293,22 @@ def match_dont_care(est: list[float], ref: list[float], dont_care: list[float], 
     return DontCareMatch(tp=tp, on_minor=dc, fp=len(est) - tp - dc, fn=len(ref) - tp, n_minor=len(dont_care))
 
 
+def drum_hits(kicks: list[float], snares: list[float]) -> list[float]:
+    """The kicks and snares as drum hits, sorted, for `drum_f`: a kick and a snare within SAME_HIT_SEC of a hit's
+    first are that one hit (a detector fires once on them, so counting both would cap a perfect detector's recall),
+    at its first's time. Two kicks or two snares are never merged. The rule of blinky-firmware's
+    tests/tracker/drum_errors_study.py `drum_hits`."""
+    times: list[float] = []
+    classes: list[set[str]] = []
+    for t, c in sorted([(k, "kick") for k in kicks] + [(x, "snare") for x in snares]):
+        if times and t - times[-1] <= SAME_HIT_SEC and c not in classes[-1]:
+            classes[-1].add(c)
+            continue
+        times.append(t)
+        classes.append({c})
+    return times
+
+
 def _near(sorted_xs: list[float], t: float, tol: float) -> bool:
     i = bisect.bisect_left(sorted_xs, t - tol)
     return i < len(sorted_xs) and sorted_xs[i] <= t + tol
@@ -313,8 +335,10 @@ def score_drums(
     #307). Metrics are NaN only where the labels themselves are empty (e.g. no kicks).
 
     The labels' minor hits are don't-care (module docstring): a detection on one counts in neither
-    `on_drum`'s nor `drum_f`'s denominator, and `minor_r50` reports how many got one."""
+    `on_drum`'s nor `drum_f`'s denominator, and `minor_r50` reports how many got one. `drum_f` scores
+    against `drum_hits` (a kick and a snare in unison are one target); the rest against every label."""
     drums = sorted(labels.kicks + labels.snares)
+    hits = drum_hits(labels.kicks, labels.snares)
     minor = labels.minor
     lag = estimate_lag(
         detections,
@@ -332,10 +356,10 @@ def score_drums(
     def recall(ref: list[float], tol: float) -> float:
         return match_count(est, ref, tol) / len(ref) if ref else float("nan")
 
-    m = match_dont_care(est, drums, minor, DRUM_TOL_SEC)
+    m = match_dont_care(est, hits, minor, DRUM_TOL_SEC)
     tp, counted = m.tp, len(est) - m.on_minor  # a detection on a minor hit is neither TP nor FP
     p = tp / counted if counted else 0.0
-    r = tp / len(drums) if drums else float("nan")
+    r = tp / len(hits) if hits else float("nan")
     # on_drum: of the detections off every kick and snare, those on a minor hit (one-to-one) don't count.
     off = [t for t in est if not _near(drums, t, DRUM_TOL_SEC)]
     off_minor = match_count(off, minor, DRUM_TOL_SEC) if minor else 0

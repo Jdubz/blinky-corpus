@@ -80,6 +80,25 @@ def test_a_silent_detector_scores_zero_not_missing() -> None:
     assert s.kick_r50 == 0.0 and s.drum_f == 0.0 and s.on_drum == 0.0
 
 
+def test_a_kick_and_snare_in_unison_are_one_drum_hit() -> None:
+    """A snare on a kick (common: trance-infected-vibes has every snare on one) is one hit to a detector that fires
+    once: a perfect detector scores drum_f 1, and each class's recall still counts it."""
+    from blinky_scoring.drum_scoring import drum_hits
+
+    kicks, snares = [1.0, 2.0, 3.0, 4.0], [2.0, 3.01, 3.5, 4.02]
+    assert drum_hits(kicks, snares) == [1.0, 2.0, 3.0, 3.5, 4.0]
+    assert drum_hits([1.0, 1.01], []) == [1.0, 1.01]  # two kicks are two hits, however close
+    assert drum_hits([1.0, 1.01], [1.02]) == [1.0, 1.01]  # a snare joins the latest hit in reach, once
+    assert drum_hits([1.0], [1.031]) == [1.0, 1.031]  # past SAME_HIT_SEC: two hits
+    s = score_drums(det(drum_hits(kicks, snares)), DrumLabels(kicks, snares, []), 5.0, lag_ms=0.0)
+    assert s.drum_f == 1.0 and s.kick_r50 == 1.0 and s.snare_r50 == 1.0 and s.on_drum == 1.0
+    assert s.n_kicks == 4 and s.n_snares == 4  # the label counts are the labels'
+    # One detection per label (two on each unison) is a false hit for each second one.
+    s = score_drums(det(sorted(kicks + snares)), DrumLabels(kicks, snares, []), 5.0, lag_ms=0.0)
+    p, r = 5 / 8, 1.0
+    assert math.isclose(s.drum_f, 2 * p * r / (p + r))
+
+
 def test_empty_labels_are_nan() -> None:
     s = score_drums(det(KICKS), DrumLabels([], [], []), 7.0, lag_ms=0.0)
     assert math.isnan(s.kick_r50) and s.as_dict()["kickR50"] is None
@@ -217,6 +236,22 @@ def test_human_labels_without_their_adtof_hats_raise(tmp_path: Path) -> None:
     (tmp_path / "drums_adtof" / "t.kick_weighted.json").unlink()
     with pytest.raises(FileNotFoundError):
         load_drum_labels(human, tmp_path / "unused.json")
+
+
+def test_label_files_without_onsets_raise(tmp_path: Path) -> None:
+    """A human or ADTOF file with no `onsets` field is malformed: refused, never scored as empty truth."""
+    from blinky_scoring.drum_scoring import load_drum_labels
+
+    human = _human_track(tmp_path)
+    doc = json.loads(human.read_text())
+    del doc["onsets"]
+    _write(human, doc)
+    with pytest.raises(ValueError, match="onsets"):
+        load_drum_labels(human, tmp_path / "unused.json")
+    adtof = _write(tmp_path / "drums_adtof" / "t.kick_weighted.json", {"model": "x"})
+    with pytest.raises(ValueError, match="onsets"):
+        load_drum_labels(adtof, tmp_path / "unused.json")
+    assert load_drum_labels(_write(adtof, {"onsets": []}), tmp_path / "unused.json").kicks == []  # empty is allowed
 
 
 def test_adtof_labels_are_not_consensus_cleaned(tmp_path: Path) -> None:
