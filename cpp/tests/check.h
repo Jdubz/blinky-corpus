@@ -53,8 +53,8 @@ inline int g_checks = 0;
   } while (0)
 
 // `fn` throws a std::runtime_error whose message contains `needle` (the whole message if exact).
-inline void check_throws(const std::function<void()>& fn, const std::string& needle, int line,
-                         bool exact = false) {
+inline void check_throws(const std::function<void()>& fn, const std::string& needle, const char* file,
+                         int line, bool exact = false) {
   ++g_checks;
   try {
     fn();
@@ -62,15 +62,15 @@ inline void check_throws(const std::function<void()>& fn, const std::string& nee
     std::string msg = e.what();
     if (exact ? msg == needle : msg.find(needle) != std::string::npos) return;
     ++g_failures;
-    std::cerr << __FILE__ << ":" << line << ": wrong error: " << msg << "\n  expected"
+    std::cerr << file << ":" << line << ": wrong error: " << msg << "\n  expected"
               << (exact ? ": " : " to contain: ") << needle << "\n";
     return;
   }
   ++g_failures;
-  std::cerr << __FILE__ << ":" << line << ": expected an error containing: " << needle << "\n";
+  std::cerr << file << ":" << line << ": expected an error containing: " << needle << "\n";
 }
-#define CHECK_THROWS(stmt, needle) check_throws([&] { stmt; }, needle, __LINE__)
-#define CHECK_THROWS_EXACT(stmt, msg) check_throws([&] { stmt; }, msg, __LINE__, true)
+#define CHECK_THROWS(stmt, needle) check_throws([&] { stmt; }, needle, __FILE__, __LINE__)
+#define CHECK_THROWS_EXACT(stmt, msg) check_throws([&] { stmt; }, msg, __FILE__, __LINE__, true)
 
 inline bool is_nan(double x) { return std::isnan(x); }
 
