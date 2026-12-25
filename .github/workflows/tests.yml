@@ -21,7 +21,7 @@ jobs:
       run: python3 scripts/check_topology.py
 
   # The C++ scorer (cpp/): its tests at -O0, -O2, -ffp-contract=fast and under ASan/UBSan, every
-  # must-fail mutant, and the CLI the test box will call. g++ only, no dependencies.
+  # must-fail mutant, and the CLIs the test box will call. g++ only, no dependencies.
   cpp:
     name: C++ scorer
     runs-on: ubuntu-latest

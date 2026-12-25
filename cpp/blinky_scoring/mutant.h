@@ -1,4 +1,4 @@
-// Must-fail mutants for the tests (cpp/check.sh builds and runs each): compiled with -DSCORE_MUTANT=N, the
+// Must-fail mutants for the tests (cpp/check.sh runs them): compiled with -DSCORE_MUTANT=N, the
 // scorer gets one known defect, and the tests must catch it. Without the macro (every real build)
 // SCORE_MUTANT is 0 and BS_MUTANT(n) is the constant false, so the compiler drops the mutant code.
 #pragma once
@@ -9,7 +9,8 @@
 
 #define BS_MUTANT(n) (SCORE_MUTANT == (n))
 
-// The mutants, by number (cpp/check.sh runs 1..BS_MUTANT_COUNT):
+// The mutants, by number (cpp/check.sh runs 1..BS_MUTANT_COUNT; 1..BS_PL_MUTANT_FIRST - 1 against
+// tests/test_scoring.cpp, the rest against tests/test_pattern_lock.cpp):
 //   1  match_count: a detection exactly tol from a label doesn't match (< instead of <=)
 //   2  score_drums: a detection on a minor hit counts as a false positive in drum_f
 //   3  drum_hits: a kick and a snare in unison stay two hits
@@ -26,4 +27,27 @@
 //  14  estimate_audio_latency: a histogram tie goes to the later bucket, not the one nearer 0
 //  15  search_lag: an ambiguous tie goes to the best peak, not the one nearest the prior
 //  16  clean_kick_weighted: one system's support is enough
-#define BS_MUTANT_COUNT 16
+// The pattern lock (pattern_lock.h, pattern_lock_score.h, track_grid.h, sections.h):
+//  17  pair_index: a prediction exactly tol from an anchor doesn't match (the tolerance exclusive)
+//  18  pair_index: closest pairs only, no augmenting paths
+//  19  pattern_anchors: chaining clusters (a hit joins within dedup of the previous hit, not the first)
+//  20  label_breaks: a gap of exactly G = 6 s is no break (> instead of >=)
+//  21  lock_boundaries: a break and an owner marker exactly 3 s apart don't merge
+//  22  expected_lock_windows: a closed cluster decided without its don't-care events
+//  23  expected_lock_windows: each group rotated by its own bins, not the music's 16ths
+//  24  relock, lock_share: K = 1, not LOCK_K
+//  25  lock_match: a prediction on a don't-care event counted as false
+//  26  lock_windows: the window ending at the span's end is unscored (w1 < end)
+//  27  micro_f: the mean of the per-window F, not the summed counts
+//  28  relock: tau from the boundary, not its entry anchor
+//  29  lock_index: a run ignores the unmatched predictions inside it
+//  30  beat_phase: counts hits, not onsets (a kick and a snare together twice)
+//  31  reviewed_starts: unreviewed markers are read
+//  32  unlabelled_repeats: every unlabelled onset passes, repeating or not
+//  33  horizon_predictions: extrapolated h periods, not h - 1
+//  34  pattern_lock: the exact null's groups not moved to the horizon
+//  35  lock_windows, micro_f: precision dropped (2M / (2M + U_a))
+//  36  lock_windows: F_u scores the windows with no anchor
+//  37  relock: tau uncapped (infinite) when not locked
+#define BS_PL_MUTANT_FIRST 17
+#define BS_MUTANT_COUNT 37
