@@ -1,4 +1,4 @@
-// Must-fail mutants for the tests (cpp/tests/run_mutants.sh): compiled with -DSCORE_MUTANT=N, the
+// Must-fail mutants for the tests (cpp/check.sh builds and runs each): compiled with -DSCORE_MUTANT=N, the
 // scorer gets one known defect, and the tests must catch it. Without the macro (every real build)
 // SCORE_MUTANT is 0 and BS_MUTANT(n) is the constant false, so the compiler drops the mutant code.
 #pragma once
@@ -9,7 +9,7 @@
 
 #define BS_MUTANT(n) (SCORE_MUTANT == (n))
 
-// The mutants, by number (cpp/tests/run_mutants.sh runs 1..BS_MUTANT_COUNT):
+// The mutants, by number (cpp/check.sh runs 1..BS_MUTANT_COUNT):
 //   1  match_count: a detection exactly tol from a label doesn't match (< instead of <=)
 //   2  score_drums: a detection on a minor hit counts as a false positive in drum_f
 //   3  drum_hits: a kick and a snare in unison stay two hits

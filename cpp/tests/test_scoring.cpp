@@ -1,5 +1,5 @@
 // Known-answer tests of the C++ scorer (cpp/blinky_scoring/). Every case is built by hand; the
-// must-fail mutants (mutant.h, run_mutants.sh) check that the cases catch each defect.
+// must-fail mutants (mutant.h, run by cpp/check.sh) check that the cases catch each defect.
 //
 //   test_scoring              the unit cases
 //   test_scoring <corpus/edm> also parse every JSON file there and load every track's drum labels
