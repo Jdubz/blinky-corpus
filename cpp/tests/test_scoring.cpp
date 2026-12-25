@@ -1,0 +1,815 @@
+// Known-answer tests of the C++ scorer (cpp/blinky_scoring/). Every case is built by hand; the
+// must-fail mutants (mutant.h, run_mutants.sh) check that the cases catch each defect.
+//
+//   test_scoring              the unit cases
+//   test_scoring <corpus/edm> also parse every JSON file there and load every track's drum labels
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#include <unistd.h>
+
+#include "../blinky_scoring/scoring.h"
+
+namespace bs = blinky_scoring;
+namespace fs = std::filesystem;
+using bs::json::Value;
+
+static int g_failures = 0;
+static int g_checks = 0;
+
+#define CHECK(cond)                                                                   \
+  do {                                                                                \
+    ++g_checks;                                                                       \
+    if (!(cond)) {                                                                    \
+      ++g_failures;                                                                   \
+      std::fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond);   \
+    }                                                                                 \
+  } while (0)
+
+#define CHECK_EQ(a, b)                                                                \
+  do {                                                                                \
+    ++g_checks;                                                                       \
+    auto va_ = (a);                                                                   \
+    auto vb_ = (b);                                                                   \
+    if (!(va_ == vb_)) {                                                              \
+      ++g_failures;                                                                   \
+      std::cerr << __FILE__ << ":" << __LINE__ << ": CHECK_EQ failed: " #a " == " #b  \
+                << "\n  got:      " << va_ << "\n  expected: " << vb_ << "\n";        \
+    }                                                                                 \
+  } while (0)
+
+#define CHECK_NEAR(a, b, tol)                                                         \
+  do {                                                                                \
+    ++g_checks;                                                                       \
+    double va_ = (a), vb_ = (b);                                                      \
+    if (!(std::fabs(va_ - vb_) <= (tol))) {                                           \
+      ++g_failures;                                                                   \
+      std::cerr << __FILE__ << ":" << __LINE__ << ": CHECK_NEAR failed: " #a " ~ " #b \
+                << ": " << va_ << " vs " << vb_ << "\n";                              \
+    }                                                                                 \
+  } while (0)
+
+// `fn` throws a std::runtime_error whose message contains `needle` (the whole message if exact).
+static void check_throws(const std::function<void()>& fn, const std::string& needle, int line,
+                         bool exact = false) {
+  ++g_checks;
+  try {
+    fn();
+  } catch (const std::runtime_error& e) {
+    std::string msg = e.what();
+    if (exact ? msg == needle : msg.find(needle) != std::string::npos) return;
+    ++g_failures;
+    std::cerr << __FILE__ << ":" << line << ": wrong error: " << msg << "\n  expected"
+              << (exact ? ": " : " to contain: ") << needle << "\n";
+    return;
+  }
+  ++g_failures;
+  std::cerr << __FILE__ << ":" << line << ": expected an error containing: " << needle << "\n";
+}
+#define CHECK_THROWS(stmt, needle) check_throws([&] { stmt; }, needle, __LINE__)
+#define CHECK_THROWS_EXACT(stmt, msg) check_throws([&] { stmt; }, msg, __LINE__, true)
+
+static bool is_nan(double x) { return std::isnan(x); }
+
+// A deterministic jitter in [-amp, amp] (no RNG: the cases are fixed).
+static double jitter(int i, double amp) { return ((i * 37 % 11) - 5) / 5.0 * amp; }
+
+static std::vector<bs::Detection> at(const std::vector<double>& times, double lag_s,
+                                     double jitter_s = 0.0) {
+  std::vector<bs::Detection> out;
+  for (std::size_t i = 0; i < times.size(); ++i)
+    out.emplace_back(times[i] + lag_s + jitter(static_cast<int>(i), jitter_s), 1.0);
+  return out;
+}
+
+// test_lag.py's groove: four-on-the-floor kicks, snares on 2 and 4, every fourth bar a fill.
+static void groove(std::vector<double>& kicks, std::vector<double>& snares, int bars = 16) {
+  const double beat = 60.0 / 128.0;
+  for (int b = 0; b < bars; ++b) {
+    double t0 = 1.0 + b * 4 * beat;
+    for (int i = 0; i < 4; ++i) kicks.push_back(t0 + i * beat);
+    if (b % 4 == 3) {
+      kicks.push_back(t0 + 2.5 * beat);
+      kicks.push_back(t0 + 3.5 * beat);
+      snares.push_back(t0 + beat);
+    } else {
+      snares.push_back(t0 + beat);
+      snares.push_back(t0 + 3 * beat);
+    }
+  }
+  std::sort(kicks.begin(), kicks.end());
+  std::sort(snares.begin(), snares.end());
+}
+
+static std::vector<double> merged(std::vector<double> a, const std::vector<double>& b) {
+  a.insert(a.end(), b.begin(), b.end());
+  std::sort(a.begin(), a.end());
+  return a;
+}
+
+// ---- json.h ---------------------------------------------------------------------------------
+
+static void test_json_reads_what_python_reads() {
+  Value v = bs::json::parse(
+      " {\"a\": [1, -2.5e1, 0.125, \"x\\u00e9\\ud83d\\ude00\\n\\\"\\\\\\/\"], \"b\": null,"
+      " \"c\": true, \"d\": false, \"e\": {}, \"f\": [], \"a\": 7} ");
+  CHECK(v.is_object());
+  CHECK_EQ(v.size(), 6u);
+  CHECK_EQ(v.keys()[0], std::string("a"));  // a duplicate keeps the first position, last value
+  CHECK(v.at("a").is_int());
+  CHECK_EQ(v.at("a").as_number(), 7.0);
+  CHECK(v.at("b").is_null());
+  CHECK(v.at("c").is_true());
+  CHECK(!v.at("d").is_true() && v.at("d").is_bool());
+  CHECK(v.at("e").is_object() && v.at("e").size() == 0);
+  CHECK(v.at("f").is_array() && v.at("f").size() == 0);
+  Value w = bs::json::parse("[1, -2.5e1, 0.125, \"x\\u00e9\\ud83d\\ude00\\n\\\"\\\\\\/\"]");
+  CHECK(w.as_array()[0].is_int());
+  CHECK(!w.as_array()[1].is_int());
+  CHECK_EQ(w.as_array()[1].as_number(), -25.0);
+  CHECK_EQ(w.as_array()[3].as_string(), std::string("x\xc3\xa9\xf0\x9f\x98\x80\n\"\\/"));
+  // json.dumps' text: separators, ensure_ascii, repr floats, ints as ints.
+  CHECK_EQ(bs::json::dump(w), std::string("[1, -25.0, 0.125, \"x\\u00e9\\ud83d\\ude00\\n\\\"\\\\/\"]"));
+  CHECK_EQ(bs::json::dump(v.at("e")), std::string("{}"));
+  CHECK(v.at("a").truthy());
+  CHECK(!Value::number(0.0).truthy() && !Value("").truthy() && Value("x").truthy());
+  CHECK_THROWS(v.at("zz"), "KeyError: 'zz'");
+}
+
+static void test_json_refuses_malformed_input() {
+  const char* bad[] = {"",          "{",          "[1,]",         "{\"a\":1,}",    "[1] [2]",
+                       "NaN",       "Infinity",   "-Infinity",    "01",            "1.",
+                       ".5",        "-",          "1e",           "+1",            "\"abc",
+                       "\"a\tb\"",  "\"\\x\"",    "\"\\ud800\"",  "\"\\udc00\"",   "\"\\u12\"",
+                       "tru",       "nul",        "{a: 1}",       "{\"a\" 1}",     "[1 2]",
+                       "\xef\xbb\xbf{}", "1e999", "'a'"};
+  for (const char* s : bad) {
+    bool threw = false;
+    try {
+      bs::json::parse(s);
+    } catch (const std::runtime_error&) {
+      threw = true;
+    }
+    ++g_checks;
+    if (!threw) {
+      ++g_failures;
+      std::cerr << "json accepted malformed input: " << s << "\n";
+    }
+  }
+  std::string deep(600, '[');
+  deep += std::string(600, ']');
+  CHECK_THROWS(bs::json::parse(deep), "nesting too deep");
+  CHECK_THROWS(bs::json::parse_file("/nonexistent/x.json"),
+               "[Errno 2] No such file or directory: '/nonexistent/x.json'");
+}
+
+static void test_python_float_formatting() {
+  CHECK_EQ(bs::json::repr(1.0), std::string("1.0"));
+  CHECK_EQ(bs::json::repr(0.0001), std::string("0.0001"));
+  CHECK_EQ(bs::json::repr(0.00001), std::string("1e-05"));
+  CHECK_EQ(bs::json::repr(123.4), std::string("123.4"));
+  CHECK_EQ(bs::json::repr(1e16), std::string("1e+16"));
+  CHECK_EQ(bs::json::repr(1e15), std::string("1000000000000000.0"));
+  CHECK_EQ(bs::json::repr(0.1 + 0.2), std::string("0.30000000000000004"));
+  CHECK_EQ(bs::json::repr(-0.0), std::string("-0.0"));
+  CHECK_EQ(bs::json::repr(2.5e-7), std::string("2.5e-07"));
+  // round(x, n): the exact binary value, half to even.
+  CHECK_EQ(bs::json::py_round(0.125, 2), 0.12);
+  CHECK_EQ(bs::json::py_round(0.375, 2), 0.38);
+  CHECK_EQ(bs::json::py_round(2.675, 2), 2.67);  // 2.675 is 2.67499999... in binary
+  CHECK_EQ(bs::json::py_round(2.0 / 3.0, 4), 0.6667);
+  CHECK(is_nan(bs::json::py_round(bs::kNaN, 4)));
+  CHECK_EQ(bs::json::format_fixed(2.5, 0), std::string("2"));
+  CHECK_EQ(bs::json::format_fixed(3.5, 0), std::string("4"));
+  CHECK_EQ(bs::json::format_fixed(-50.0, 0), std::string("-50"));
+}
+
+// ---- sha256.h -------------------------------------------------------------------------------
+
+static void test_sha256_nist_vectors() {
+  // FIPS 180-2 appendix B / NIST CSRC examples.
+  CHECK_EQ(bs::sha256_hex(""),
+           std::string("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+  CHECK_EQ(bs::sha256_hex("abc"),
+           std::string("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+  CHECK_EQ(bs::sha256_hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+           std::string("248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"));
+  CHECK_EQ(bs::sha256_hex("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjk"
+                          "lmnopqklmnopqrlmnopqrsmnopqrstnopqrstu"),
+           std::string("cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1"));
+  CHECK_EQ(bs::sha256_hex(std::string(1000000, 'a')),
+           std::string("cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"));
+  // Incremental updates in odd chunks, across block boundaries, give the same digest.
+  std::string msg(1000, 'x');
+  for (std::size_t i = 0; i < msg.size(); ++i) msg[i] = static_cast<char>(i * 7 + 3);
+  bs::Sha256 h;
+  for (std::size_t i = 0; i < msg.size(); i += 61) h.update(std::string_view(msg).substr(i, 61));
+  CHECK_EQ(h.hexdigest(), bs::sha256_hex(msg));
+}
+
+// ---- onset_scoring.h ------------------------------------------------------------------------
+
+static std::vector<bs::GtHit> hits_at(const std::vector<double>& times, double strength = 1.0) {
+  std::vector<bs::GtHit> out;
+  for (double t : times) out.push_back({t, strength, true});
+  return out;
+}
+
+static void test_estimate_audio_latency() {
+  auto hits = hits_at({1.0, 2.0, 3.0, 4.0});
+  // A planted 20 ms latency.
+  std::vector<bs::OnsetDetection> det{{1020, 1}, {2020, 1}, {3020, 1}, {4020, 1}};
+  auto lat = bs::estimate_audio_latency(det, hits, 10000);
+  CHECK(lat.has_value());
+  CHECK_EQ(*lat, 20.0);
+  // Fewer than 3 offsets: none.
+  CHECK(!bs::estimate_audio_latency({{1020, 1}, {2020, 1}}, hits, 10000).has_value());
+  // Offsets of 350 ms or more are dropped.
+  CHECK(!bs::estimate_audio_latency({{1400, 1}, {2400, 1}, {3020, 1}}, hits, 10000).has_value());
+  // Hits after the audio's end aren't expected; a hit that isn't expected is ignored.
+  std::vector<bs::GtHit> h2 = hits;
+  h2[0].expect_trigger = false;
+  CHECK(!bs::estimate_audio_latency({{1020, 1}, {2020, 1}, {3020, 1}}, hits, 2500).has_value());
+  // 1020's nearest is now 2000 (-980: dropped); 1990 and 2010 remain: 2 < 3.
+  CHECK(!bs::estimate_audio_latency({{1020, 1}, {1990, 1}, {2010, 1}}, h2, 10000).has_value());
+  CHECK(bs::estimate_audio_latency({{1020, 1}, {1990, 1}, {2010, 1}}, hits, 10000).has_value());
+  // A tie in count goes to the bucket nearer 0, and between -30 and +30 to the one seen first.
+  CHECK_EQ(*bs::estimate_audio_latency({{970, 1}, {1970, 1}, {3030, 1}, {4030, 1}}, hits, 10000),
+           -30.0);
+  CHECK_EQ(*bs::estimate_audio_latency({{960, 1}, {1960, 1}, {3010, 1}, {4010, 1}}, hits, 10000),
+           10.0);
+  // The peak's neighbours (one bucket either side) are averaged: 10, 20, 20 -> 50/3.
+  CHECK_NEAR(*bs::estimate_audio_latency({{1010, 1}, {2020, 1}, {3020, 1}}, hits, 10000),
+             50.0 / 3.0, 1e-12);
+  // With 5 strong detections (> 0.5), the weak ones are left out.
+  std::vector<bs::OnsetDetection> mixed{{1020, 0.9}, {2020, 0.9}, {3020, 0.9}, {4020, 0.9},
+                                        {5020, 0.9}, {1100, 0.5}, {2100, 0.2}, {3100, 0.4}};
+  CHECK_EQ(*bs::estimate_audio_latency(mixed, hits_at({1, 2, 3, 4, 5}), 10000), 20.0);
+}
+
+static void test_match_events_f1() {
+  // Nearest, not first: 1.0 takes 1.0, and 1.09 finds nothing left within 0.1.
+  auto r = bs::match_events_f1({1.0, 1.09}, {0.92, 1.0}, 0.1);
+  CHECK_EQ(r.tp, 1);
+  CHECK_EQ(r.precision, 0.5);
+  CHECK_EQ(r.recall, 0.5);
+  CHECK_EQ(r.f1, 0.5);
+  // The tolerance is inclusive (dyadic values, so the distance is exact).
+  CHECK_EQ(bs::match_events_f1({1.25}, {1.0}, 0.25).tp, 1);
+  CHECK_EQ(bs::match_events_f1({0.75}, {1.0}, 0.25).tp, 1);
+  CHECK_EQ(bs::match_events_f1({1.25}, {1.0}, 0.125).tp, 0);
+  // Empty lists score 0, not NaN.
+  auto e = bs::match_events_f1({}, {1.0}, 0.1);
+  CHECK(e.precision == 0.0 && e.recall == 0.0 && e.f1 == 0.0 && e.tp == 0);
+  auto e2 = bs::match_events_f1({1.0}, {}, 0.1);
+  CHECK(e2.precision == 0.0 && e2.recall == 0.0 && e2.f1 == 0.0);
+  // One-to-one.
+  CHECK_EQ(bs::match_events_f1({1.0, 1.01, 1.02}, {1.0}, 0.1).tp, 1);
+}
+
+static void test_dedup_strong_onsets() {
+  std::vector<bs::GtHit> h{{1.3, 0.6, true}, {1.0, 1.0, true}, {1.05, 1.0, true}, {1.2, 0.5, true},
+                           {1.5, 0.9, true}};
+  auto ref = bs::dedup_strong_onsets(h);
+  // strong (>= 0.6): 1.0, 1.05, 1.3, 1.5; 1.05 is within 70 ms of 1.0.
+  CHECK_EQ(ref.size(), 3u);
+  CHECK(ref.size() == 3 && ref[0] == 1.0 && ref[1] == 1.3 && ref[2] == 1.5);
+  CHECK_EQ(bs::PLAUSIBLE_LATENCY_MIN, -50.0);
+  CHECK_EQ(bs::PLAUSIBLE_LATENCY_MAX, 300.0);
+  CHECK_EQ(bs::ONSET_TOLERANCE_SEC, 0.10);
+  CHECK_EQ(bs::MIN_ONSET_STRENGTH, 0.6);
+  CHECK_EQ(bs::ONSET_DEDUP_SEC, 0.070);
+}
+
+// ---- drum_scoring.h: matching ---------------------------------------------------------------
+
+static void test_match_count() {
+  // Exactly +-tol matches (dyadic values: the arithmetic is exact).
+  CHECK_EQ(bs::match_count({1.25}, {1.0}, 0.25), 1);
+  CHECK_EQ(bs::match_count({0.75}, {1.0}, 0.25), 1);
+  CHECK_EQ(bs::match_count({1.375}, {1.0}, 0.25), 0);
+  // One-to-one and maximal: two detections, one label; two labels, one detection.
+  CHECK_EQ(bs::match_count({1.0, 1.01}, {1.0}, 0.05), 1);
+  CHECK_EQ(bs::match_count({1.0}, {0.98, 1.02}, 0.05), 1);
+  // A detection too late for one label is kept for the next.
+  CHECK_EQ(bs::match_count({2.0}, {1.0, 2.0}, 0.1), 1);
+  CHECK_EQ(bs::match_count({1.04, 2.0}, {1.0, 1.08, 2.0}, 0.05), 2);
+  CHECK_EQ(bs::match_count({}, {1.0}, 0.05), 0);
+  CHECK(bs::near({1.0, 2.0}, 2.25, 0.25) && bs::near({1.0, 2.0}, 0.75, 0.25));
+  CHECK(!bs::near({1.0, 2.0}, 1.5, 0.25) && !bs::near({}, 1.0, 1.0));
+}
+
+static void test_match_dont_care() {
+  auto m = bs::match_dont_care({1.0, 2.0, 3.0}, {1.0}, {2.0}, 0.05);
+  CHECK(m.tp == 1 && m.on_minor == 1 && m.fp == 1 && m.fn == 0 && m.n_minor == 1);
+  CHECK_EQ(m.precision(), 0.5);
+  CHECK_EQ(m.recall(), 1.0);
+  CHECK_EQ(m.minor_rate(), 1.0);
+  // The truth is matched first: a minor hit beside a real one never takes its detection.
+  auto t = bs::match_dont_care({1.02}, {1.04}, {1.0}, 0.05);
+  CHECK(t.tp == 1 && t.on_minor == 0 && t.fp == 0);
+  // An undetected minor hit is no miss; empty don't-care set is match_count.
+  auto u = bs::match_dont_care({1.0}, {1.0}, {5.0}, 0.05);
+  CHECK(u.fn == 0 && u.on_minor == 0 && u.minor_rate() == 0.0);
+  auto n = bs::match_dont_care({1.0, 3.0}, {1.0, 2.0}, {}, 0.05);
+  CHECK(n.tp == 1 && n.fp == 1 && n.fn == 1 && is_nan(n.minor_rate()));
+  CHECK(is_nan(bs::match_dont_care({}, {}, {}, 0.05).precision()));
+}
+
+static void test_drum_hits() {
+  // A kick and a snare in unison are one hit at the first's time; two kicks never merge.
+  auto h = bs::drum_hits({1.0, 3.0, 3.02}, {1.01, 5.0});
+  CHECK(h.size() == 4 && h[0] == 1.0 && h[1] == 3.0 && h[2] == 3.02 && h[3] == 5.0);
+  // kick, snare, kick within 30 ms: the first two are one hit, the third its own.
+  auto k = bs::drum_hits({1.0, 1.02}, {1.01});
+  CHECK(k.size() == 2 && k[0] == 1.0 && k[1] == 1.02);
+  // Over 30 ms apart: two hits.
+  CHECK_EQ(bs::drum_hits({1.0}, {1.04}).size(), 2u);
+  // At the same time: one hit.
+  CHECK_EQ(bs::drum_hits({2.0}, {2.0}).size(), 1u);
+}
+
+// ---- labels.h: DrumLabels -------------------------------------------------------------------
+
+static void test_window() {
+  bs::DrumLabels l;
+  l.kicks = {1.0, 2.0, 3.0};
+  l.snares = {2.0, 4.0};
+  l.hats = {0.5, 2.5};
+  l.minor_snares = {2.5, 3.0};
+  l.minor_kicks = {1.5};
+  l.source = "x";
+  l.dropped = 4;
+  auto w = l.window(2.0, 3.0, 0.5);
+  CHECK(w.kicks.size() == 1 && w.kicks[0] == 1.5);  // 2.0 in, 3.0 out (end exclusive)
+  CHECK(w.snares.size() == 1 && w.snares[0] == 1.5);
+  CHECK(w.hats.size() == 1 && w.hats[0] == 2.0);
+  CHECK(w.minor_snares.size() == 1 && w.minor_snares[0] == 2.0);
+  CHECK(w.minor_kicks.empty());
+  CHECK_EQ(w.source, std::string("x"));
+  CHECK_EQ(w.dropped, 0);
+  auto m = l.minor();
+  CHECK(m.size() == 3 && m[0] == 1.5 && m[1] == 2.5 && m[2] == 3.0);
+}
+
+// ---- lag.h ----------------------------------------------------------------------------------
+
+static void test_mcnemar() {
+  CHECK_EQ(bs::mcnemar_p(0, 0), 1.0);
+  CHECK_EQ(bs::mcnemar_p(5, 0), 2.0 / 32);
+  CHECK_EQ(bs::mcnemar_p(0, 6), 2.0 / 64);
+  CHECK_EQ(bs::mcnemar_p(3, 1), 0.625);  // 2 * (1 + 4) / 16
+  CHECK_EQ(bs::mcnemar_p(10, 10), 1.0);
+  CHECK_EQ(bs::mcnemar_p(1000, 1000), 1.0);
+  CHECK(bs::mcnemar_p(1300, 1000) < 1e-9);
+  CHECK(bs::mcnemar_p(1300, 1000) > 0.0);
+  // 2 * (1 + 20 + 190) / 2^20 exactly.
+  CHECK_EQ(bs::mcnemar_p(18, 2), 2.0 * 211 / 1048576.0);
+}
+
+static void test_acoustic_search() {
+  CHECK_EQ(bs::acoustic_search("alsa").prior_ms, 220.0);
+  CHECK_EQ(bs::acoustic_search("ffplay").prior_ms, 270.0);
+  CHECK(bs::acoustic_search("alsa").lo_ms == 100.0 && bs::acoustic_search("alsa").hi_ms == 700.0);
+  CHECK_THROWS_EXACT(bs::acoustic_search("pulse"),
+                     "unknown audio player 'pulse': expected one of ['alsa', 'ffplay']");
+  CHECK(bs::SIMULATED.lo_ms == -50.0 && bs::SIMULATED.hi_ms == 300.0 && bs::SIMULATED.prior_ms == 0.0);
+}
+
+static void test_lag_search_finds_the_planted_lag() {
+  std::vector<double> kicks, snares;
+  groove(kicks, snares);
+  auto ref = merged(kicks, snares);
+  // Simulated: 100 ms, no alias in -50..300.
+  auto d = at(ref, 0.100, 0.004);
+  auto e = bs::estimate_lag(d, ref, 32.0, bs::SIMULATED, 0.05);
+  CHECK_EQ(e.source, std::string(bs::ESTIMATED));
+  CHECK(!e.ambiguous && !e.note);
+  CHECK_NEAR(e.lag_ms, 100.0, 2.0);
+  CHECK_EQ(e.matches, static_cast<long long>(ref.size()));
+  // The box: 300 ms (over half the label spacing) in the ffplay window.
+  auto d3 = at(ref, 0.300, 0.004);
+  auto e3 = bs::estimate_lag(d3, ref, 32.0, bs::ACOUSTIC_FFPLAY, 0.05);
+  CHECK(e3.source == bs::ESTIMATED && !e3.ambiguous);
+  CHECK_NEAR(e3.lag_ms, 300.0, 2.0);
+  CHECK(e3.runner_up_matches && *e3.runner_up_matches < e3.matches);
+  // The lag is removed from the detections: a perfect detector (one detection per drum hit)
+  // scores perfectly.
+  bs::DrumLabels l;
+  l.kicks = kicks;
+  l.snares = snares;
+  auto s = bs::score_drums(at(bs::drum_hits(kicks, snares), 0.100, 0.004), l, 32.0);
+  CHECK_EQ(s.kick_r50, 1.0);
+  CHECK_EQ(s.snare_r50, 1.0);
+  CHECK_EQ(s.on_drum, 1.0);
+  CHECK_EQ(s.drum_f, 1.0);
+  CHECK(s.lag_estimated);
+  CHECK_NEAR(*s.lag_ms, 100.0, 2.0);
+}
+
+static void test_periodic_ties_go_to_the_prior() {
+  // Kicks every 0.25 s: true lag 400 ms, aliases at 150 and 650 match one label fewer.
+  std::vector<double> kicks;
+  for (int i = 0; i < 120; ++i) kicks.push_back(1.0 + 0.25 * i);
+  auto d = at(kicks, 0.400, 0.004);
+  for (double prior : {150.0, 400.0, 650.0}) {
+    auto e = bs::estimate_lag(d, kicks, 32.0, {100.0, 700.0, prior}, 0.05);
+    CHECK(e.ambiguous);
+    CHECK_NEAR(e.lag_ms, prior, 20.0);
+    CHECK(e.runner_up_ms && std::fabs(*e.runner_up_ms - e.lag_ms) >= 200);
+    CHECK(e.note && e.note->find("McNemar p >= 0.05") != std::string::npos);
+  }
+}
+
+static void test_fallback_when_too_few_detections() {
+  std::vector<double> kicks, snares;
+  groove(kicks, snares);
+  auto ref = merged(kicks, snares);
+  auto e = bs::estimate_lag({{5.0, 1.0}}, ref, 32.0, bs::ACOUSTIC_FFPLAY, 0.05, std::nullopt, 123.0);
+  CHECK_EQ(e.source, std::string(bs::FALLBACK));
+  CHECK_EQ(e.lag_ms, 123.0);
+  CHECK_EQ(e.matches, 0);
+  CHECK(e.note && *e.note == "fewer than 3 detections match a label at any lag in 100..700 ms; "
+                             "scored at the fallback 123 ms");
+  // Two matches are not enough either.
+  auto two = bs::estimate_lag(at({kicks[0], kicks[1]}, 0.0), ref, 32.0, bs::SIMULATED, 0.05);
+  CHECK_EQ(two.source, std::string(bs::FALLBACK));
+}
+
+static void test_measured_lag_is_used_and_cross_checked() {
+  std::vector<double> kicks, snares;
+  groove(kicks, snares);
+  auto ref = merged(kicks, snares);
+  auto d = at(ref, 0.100, 0.004);
+  auto e = bs::estimate_lag(d, ref, 32.0, bs::SIMULATED, 0.05, 100.0);
+  CHECK_EQ(e.source, std::string(bs::MEASURED));
+  CHECK_EQ(e.lag_ms, 100.0);
+  CHECK(!e.note && e.check_ms);
+  CHECK_NEAR(*e.check_ms, 100.0, 2.0);
+  CHECK(e.search.lo_ms == 0.0 && e.search.hi_ms == 200.0 && e.search.prior_ms == 100.0);
+  auto bad = bs::estimate_lag(d, ref, 32.0, bs::SIMULATED, 0.05, 30.0);
+  CHECK_EQ(bad.lag_ms, 30.0);
+  CHECK(bad.note && *bad.note == "the music's lag (100 ms) disagrees with the measured one");
+  auto none = bs::estimate_lag({}, ref, 32.0, bs::SIMULATED, 0.05, 30.0);
+  CHECK(none.note && *none.note == "the music gave no lag near the measured one to check it against");
+  CHECK(!none.check_ms && none.matches == 0);
+}
+
+// ---- drum_scoring.h: score_drums --------------------------------------------------------------
+
+static void test_no_detections_score_zero_not_missing() {
+  bs::DrumLabels l;
+  l.kicks = {1.0, 2.0};
+  l.snares = {1.5};
+  auto s = bs::score_drums({}, l, 10.0, std::nullopt, 50.0);
+  CHECK(s.on_drum == 0.0 && s.drum_f == 0.0 && s.kick_r50 == 0.0 && s.snare_r50 == 0.0);
+  CHECK(is_nan(s.lone_hat));
+  CHECK(!s.lag_estimated);
+  CHECK_EQ(*s.lag_ms, 50.0);
+  // The whole as_dict, key order and text as json.dumps writes it.
+  CHECK_EQ(s.to_json(),
+           std::string(
+               "{\"kickR50\": 0.0, \"kickR30\": 0.0, \"snareR50\": 0.0, \"onDrum\": 0.0, \"drumF\": 0.0, "
+               "\"loneHat\": null, \"detPerSec\": 0.0, \"lagMs\": 50.0, \"kicks\": 2, \"snares\": 1, "
+               "\"detections\": 0, \"lagEstimated\": false, \"provisional\": [\"snare_r50\"], "
+               "\"lagSource\": \"fallback\", \"lagWindowMs\": [-50.0, 300.0], \"lagPriorMs\": 0.0, "
+               "\"lagMatches\": 0, \"lagRunnerUpMs\": null, \"lagRunnerUpMatches\": null, "
+               "\"lagAmbiguous\": false, \"lagCheckMs\": null, \"lagNote\": \"fewer than 3 detections "
+               "match a label at any lag in -50..300 ms; scored at the fallback 50 ms\"}"));
+}
+
+static void test_empty_labels_are_nan() {
+  auto s = bs::score_drums({{1.0, 1.0}, {2.0, 1.0}}, bs::DrumLabels{}, 10.0);
+  CHECK(is_nan(s.kick_r50) && is_nan(s.kick_r30) && is_nan(s.snare_r50) && is_nan(s.lone_hat));
+  CHECK_EQ(s.drum_f, 0.0);   // r is NaN: p + r > 0 is false, as in the Python
+  CHECK_EQ(s.on_drum, 0.0);  // no drums: every detection is off-drum
+  CHECK_EQ(s.det_per_s, 0.2);
+  Value d = s.as_dict();
+  CHECK(d.at("kickR50").is_null() && d.at("loneHat").is_null());
+  CHECK(!d.contains("minorHits"));
+  // A zero-length run: det_per_s is NaN (null).
+  CHECK(is_nan(bs::score_drums({}, bs::DrumLabels{}, 0.0).det_per_s));
+}
+
+static void test_kick_and_snare_in_unison_are_one_hit() {
+  bs::DrumLabels l;
+  for (int i = 0; i < 8; ++i) {
+    l.kicks.push_back(1.0 + i);
+    l.snares.push_back(1.0 + i);
+  }
+  auto s = bs::score_drums(at(l.kicks, 0.0), l, 10.0);
+  CHECK_EQ(s.kick_r50, 1.0);
+  CHECK_EQ(s.snare_r50, 1.0);
+  CHECK_EQ(s.drum_f, 1.0);
+  CHECK_EQ(s.on_drum, 1.0);
+}
+
+static void test_partial_detector_and_rounding() {
+  bs::DrumLabels l;
+  l.kicks = {1.0, 2.0, 3.0};
+  l.snares = {1.5, 2.5};
+  l.hats = {1.25, 2.25, 2.75};
+  // Kicks 1 and 2 (one 40 ms late: in at 50, out at 30), snare 1.5, a hat at 2.25, a stray at 4.0.
+  std::vector<bs::Detection> d{{1.0, 1}, {2.04, 1}, {1.5, 1}, {2.25, 1}, {4.0, 1}};
+  auto s = bs::score_drums(d, l, 10.0, 0.0);
+  CHECK_NEAR(s.kick_r50, 2.0 / 3.0, 1e-15);
+  CHECK_NEAR(s.kick_r30, 1.0 / 3.0, 1e-15);
+  CHECK_EQ(s.snare_r50, 0.5);
+  CHECK_EQ(s.on_drum, 0.6);
+  CHECK_NEAR(s.drum_f, 2 * 0.6 * 0.6 / 1.2, 1e-15);  // p = 3/5, r = 3/5
+  CHECK_NEAR(s.lone_hat, 1.0 / 3.0, 1e-15);
+  CHECK_EQ(s.det_per_s, 0.5);
+  Value dd = s.as_dict();
+  CHECK_EQ(dd.at("kickR50").as_number(), 0.6667);
+  CHECK_EQ(dd.at("kickR30").as_number(), 0.3333);
+  CHECK_EQ(dd.at("lagSource").as_string(), std::string("measured"));
+  CHECK_EQ(dd.at("detections").as_number(), 5.0);
+}
+
+static void test_minor_hits_are_dont_care() {
+  bs::DrumLabels l;
+  l.kicks = {1.0, 2.0, 3.0, 4.0, 5.0};
+  l.minor_snares = {1.5, 2.5};
+  l.hats = {2.5, 3.5};
+  // Every kick, and both minor snares.
+  std::vector<bs::Detection> d{{1.0, 1}, {1.5, 1}, {2.0, 1}, {2.5, 1}, {3.0, 1}, {4.0, 1}, {5.0, 1}};
+  auto s = bs::score_drums(d, l, 10.0);
+  CHECK_EQ(*s.lag_ms, 0.0);
+  CHECK_EQ(s.drum_f, 1.0);   // the detections on minor hits are neither TP nor FP
+  CHECK_EQ(s.on_drum, 1.0);  // nor in on_drum's denominator
+  CHECK_EQ(s.n_minor, 2);
+  CHECK_EQ(s.n_on_minor, 2);
+  CHECK_EQ(s.minor_r50, 1.0);
+  CHECK_EQ(s.lone_hat, 0.0);  // the hat at 2.5 is on a minor hit: not lone; 3.5 is, and unfired
+  Value dd = s.as_dict();
+  CHECK(dd.contains("minorHits") && dd.at("minorHits").as_number() == 2.0);
+  CHECK(dd.at("onMinor").as_number() == 2.0 && dd.at("minorR50").as_number() == 1.0);
+  CHECK_EQ(dd.keys().back(), std::string("minorR50"));
+  // A detection off every label and every minor hit is still a false positive.
+  d.emplace_back(6.5, 1);
+  auto s2 = bs::score_drums(d, l, 10.0);
+  CHECK_NEAR(s2.on_drum, 5.0 / 6.0, 1e-15);
+  CHECK_NEAR(s2.drum_f, 2 * (5.0 / 6.0) / (5.0 / 6.0 + 1.0), 1e-15);
+}
+
+static void test_ambiguous_runs_are_scored_and_flagged() {
+  std::vector<double> kicks;
+  for (int i = 0; i < 60; ++i) kicks.push_back(1.0 + 0.5 * i);
+  bs::DrumLabels l;
+  l.kicks = kicks;
+  auto s = bs::score_drums(at(kicks, 0.250, 0.005), l, 32.0, std::nullopt, 0.0, {100.0, 900.0, 270.0});
+  Value dd = s.as_dict();
+  CHECK(dd.at("lagAmbiguous").is_true());
+  CHECK_NEAR(dd.at("lagMs").as_number(), 250.0, 10.0);
+  CHECK_EQ(dd.at("lagPriorMs").as_number(), 270.0);
+  CHECK(!dd.at("lagRunnerUpMs").is_null());
+  CHECK_EQ(s.kick_r50, 1.0);
+}
+
+// ---- labels.h: loading ----------------------------------------------------------------------
+
+struct TempCorpus {
+  fs::path dir;
+  TempCorpus() {
+    std::string tmpl = (fs::temp_directory_path() / "blinky_scoring_test_XXXXXX").string();
+    std::vector<char> buf(tmpl.begin(), tmpl.end());
+    buf.push_back('\0');
+    if (!mkdtemp(buf.data())) throw std::runtime_error("mkdtemp failed");
+    dir = buf.data();
+    fs::create_directories(dir / "drums_human");
+    fs::create_directories(dir / "drums_adtof");
+    fs::create_directories(dir / "kick_weighted");
+  }
+  ~TempCorpus() {
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+  }
+  void write(const std::string& rel, const std::string& text) const {
+    std::ofstream f(dir / rel, std::ios::binary);
+    f << text;
+  }
+};
+
+static const char* kMp3 = "not really an mp3";
+
+static std::string human_json(const std::string& track, const std::string& sha, bool complete,
+                              const std::string& onsets) {
+  return "{\"schema\": 1, \"track\": \"" + track + "\", \"audio_sha256\": \"" + sha +
+         "\", \"complete\": " + (complete ? "true" : "false") + ", \"onsets\": " + onsets + "}";
+}
+
+static void test_label_precedence_and_kinds() {
+  TempCorpus c;
+  const std::string sha = bs::sha256_hex(kMp3);
+  c.write("t.mp3", kMp3);
+  c.write("t.onsets_consensus.json",
+          "{\"onsets\": [{\"time\": 1.0, \"strength\": 1.0, \"systems\": 5},"
+          " {\"time\": 2.0, \"strength\": 0.4, \"systems\": 1},"
+          " {\"time\": 3.0, \"strength\": 0.6, \"systems\": 2}]}");
+  // Legacy only.
+  c.write("kick_weighted/t.kick_weighted.json",
+          "{\"onsets\": [{\"time\": 1.05, \"type\": \"kick\"}, {\"time\": 2.0, \"type\": \"snare\"},"
+          " {\"time\": 3.07, \"type\": \"hihat\"}, {\"time\": 4.0, \"type\": \"kick\"},"
+          " {\"time\": 0.95, \"type\": \"snare\"}]}");
+  CHECK_EQ(bs::drum_label_path(c.dir, "t"), c.dir / "kick_weighted" / "t.kick_weighted.json");
+  auto legacy = bs::load_drum_labels(bs::drum_label_path(c.dir, "t"), c.dir / "t.onsets_consensus.json");
+  // Kept: within 70 ms of a consensus onset backed by >= 2 systems (1.0, 3.0); 2.0 has 1 system.
+  CHECK(legacy.kicks.size() == 1 && legacy.kicks[0] == 1.05);
+  CHECK(legacy.snares.size() == 1 && legacy.snares[0] == 0.95);
+  CHECK(legacy.hats.size() == 1 && legacy.hats[0] == 3.07);
+  CHECK_EQ(legacy.dropped, 2);
+  CHECK_EQ(legacy.source, (c.dir / "kick_weighted" / "t.kick_weighted.json").string());
+
+  // ADTOF beats legacy, used as is (no cleaning).
+  c.write("drums_adtof/t.kick_weighted.json",
+          "{\"onsets\": [{\"time\": 9.0, \"type\": \"kick\"}, {\"time\": 1.0, \"type\": \"kick\"},"
+          " {\"time\": 2.0, \"type\": \"snare\"}, {\"time\": 2.5, \"type\": \"hihat\"},"
+          " {\"time\": 0.5, \"type\": \"hihat\"}, {\"time\": 7.0, \"type\": \"tom\"}]}");
+  CHECK_EQ(bs::drum_label_path(c.dir, "t"), c.dir / "drums_adtof" / "t.kick_weighted.json");
+  auto adtof = bs::load_drum_labels(bs::drum_label_path(c.dir, "t"), c.dir / "t.onsets_consensus.json");
+  CHECK(adtof.kicks.size() == 2 && adtof.kicks[0] == 1.0 && adtof.kicks[1] == 9.0);
+  CHECK(adtof.snares.size() == 1 && adtof.hats.size() == 2 && adtof.hats[0] == 0.5);
+  CHECK_EQ(adtof.dropped, 0);
+
+  // An incomplete human file is skipped by the precedence, a complete one wins.
+  const std::string onsets =
+      "[{\"time\": 3.0, \"type\": \"kick\"}, {\"time\": 1.0, \"type\": \"kick\"},"
+      " {\"time\": 2.0, \"type\": \"snare\"}, {\"time\": 2.5, \"type\": \"snare\", \"minor\": true},"
+      " {\"time\": 0.5, \"type\": \"kick\", \"minor\": true}, {\"time\": 4.0, \"type\": \"snare\", \"minor\": false},"
+      " {\"time\": 5.0, \"type\": \"snare\", \"minor\": 1}]";
+  c.write("drums_human/t.drums.json", human_json("t", sha, false, onsets));
+  CHECK_EQ(bs::drum_label_path(c.dir, "t"), c.dir / "drums_adtof" / "t.kick_weighted.json");
+  c.write("drums_human/t.drums.json", human_json("t", sha, true, onsets));
+  const fs::path hp = c.dir / "drums_human" / "t.drums.json";
+  CHECK_EQ(bs::drum_label_path(c.dir, "t"), hp);
+  auto human = bs::load_drum_labels(hp, c.dir / "t.onsets_consensus.json");
+  CHECK(human.kicks.size() == 2 && human.kicks[0] == 1.0 && human.kicks[1] == 3.0);
+  // "minor": false and "minor": 1 aren't minor (only the JSON true is).
+  CHECK(human.snares.size() == 3 && human.snares[0] == 2.0 && human.snares[1] == 4.0);
+  CHECK(human.minor_snares.size() == 1 && human.minor_snares[0] == 2.5);
+  CHECK(human.minor_kicks.size() == 1 && human.minor_kicks[0] == 0.5);
+  // Hats from the ADTOF file.
+  CHECK(human.hats.size() == 2 && human.hats[0] == 0.5 && human.hats[1] == 2.5);
+  CHECK_EQ(human.source, hp.string());
+}
+
+static void test_label_refusals() {
+  TempCorpus c;
+  const std::string sha = bs::sha256_hex(kMp3);
+  const std::string ok_onsets = "[{\"time\": 1.0, \"type\": \"kick\"}]";
+  const fs::path hp = c.dir / "drums_human" / "t.drums.json";
+  const fs::path cons = c.dir / "t.onsets_consensus.json";
+  c.write("t.mp3", kMp3);
+  c.write("drums_adtof/t.kick_weighted.json", "{\"onsets\": []}");
+  const std::string w = hp.string();
+
+  c.write("drums_human/t.drums.json", human_json("t", sha, false, ok_onsets));
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons), w + ": human drum labels are not marked complete");
+  c.write("drums_human/t.drums.json", "{\"complete\": 1, \"track\": \"t\"}");  // 1 is not true
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons), w + ": human drum labels are not marked complete");
+
+  c.write("drums_human/t.drums.json", human_json("other", sha, true, ok_onsets));
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons), w + ": track is 'other', not 't'");
+  c.write("drums_human/t.drums.json", "{\"complete\": true, \"onsets\": []}");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons), w + ": track is None, not 't'");
+
+  c.write("drums_human/t.drums.json", human_json("t", std::string(64, '0'), true, ok_onsets));
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons),
+                     w + ": audio_sha256 doesn't match " + (c.dir / "t.mp3").string() +
+                         ": the labels are for other audio");
+  c.write("t.mp3", "other audio");
+  c.write("drums_human/t.drums.json", human_json("t", sha, true, ok_onsets));
+  CHECK_THROWS(bs::load_drum_labels(hp, cons), "the labels are for other audio");
+  c.write("t.mp3", kMp3);
+  CHECK_EQ(bs::load_drum_labels(hp, cons).kicks.size(), 1u);
+
+  fs::remove(c.dir / "t.mp3");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons),
+                     w + ": no audio " + (c.dir / "t.mp3").string() +
+                         " to check its audio_sha256 against");
+  c.write("t.mp3", kMp3);
+
+  c.write("drums_human/t.drums.json",
+          "{\"complete\": true, \"track\": \"t\", \"audio_sha256\": \"" + sha + "\"}");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons), w + ": human drum labels have no 'onsets'");
+
+  // A human file's hats need the ADTOF file.
+  c.write("drums_human/t.drums.json", human_json("t", sha, true, ok_onsets));
+  fs::remove(c.dir / "drums_adtof" / "t.kick_weighted.json");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(hp, cons),
+                     "[Errno 2] No such file or directory: '" +
+                         (c.dir / "drums_adtof" / "t.kick_weighted.json").string() + "'");
+
+  // ADTOF: skipped, no onsets.
+  const fs::path ap = c.dir / "drums_adtof" / "t.kick_weighted.json";
+  c.write("drums_adtof/t.kick_weighted.json", "{\"skipped\": \"demucs failed\", \"onsets\": []}");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(ap, cons),
+                     ap.string() + ": drum labels marked skipped (separation failed upstream)");
+  c.write("drums_adtof/t.kick_weighted.json", "{\"skipped\": false}");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(ap, cons), ap.string() + ": ADTOF drum labels have no 'onsets'");
+
+  // Legacy: skipped, and no consensus support.
+  const fs::path lp = c.dir / "kick_weighted" / "t.kick_weighted.json";
+  c.write("kick_weighted/t.kick_weighted.json", "{\"skipped\": true}");
+  CHECK_THROWS(bs::load_drum_labels(lp, cons), "drum labels marked skipped");
+  c.write("kick_weighted/t.kick_weighted.json", "{\"onsets\": [{\"time\": 1.0, \"type\": \"kick\"}]}");
+  c.write("t.onsets_consensus.json", "{\"onsets\": [{\"time\": 1.0, \"strength\": 1.0, \"systems\": 1},"
+                                     " {\"time\": 2.0, \"strength\": 1.0}]}");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(lp, cons), "no consensus onsets backed by >= 2 systems");
+  c.write("t.onsets_consensus.json", "{\"count\": 0}");
+  CHECK_THROWS_EXACT(bs::load_drum_labels(lp, cons), "no consensus onsets backed by >= 2 systems");
+  CHECK_THROWS(bs::load_consensus_onsets(cons), "onset labels have no 'onsets'");
+  // A missing legacy file (the precedence's last resort) and a malformed one throw.
+  fs::remove(lp);
+  CHECK_THROWS(bs::load_drum_labels(lp, cons), "No such file or directory");
+  c.write("kick_weighted/t.kick_weighted.json", "{\"onsets\": [}");
+  CHECK_THROWS(bs::load_drum_labels(lp, cons), "JSON:");
+}
+
+static void test_consensus_onsets_feed_the_onset_scorer() {
+  TempCorpus c;
+  c.write("t.onsets_consensus.json",
+          "{\"onsets\": [{\"time\": 1.0, \"strength\": 1.0, \"systems\": 5},"
+          " {\"time\": 1.05, \"strength\": 0.8, \"systems\": 4}, {\"time\": 2.0, \"strength\": 0.4},"
+          " {\"time\": 3.0, \"strength\": 0.6}, {\"time\": 4.0, \"strength\": 1.0}]}");
+  auto hits = bs::load_consensus_onsets(c.dir / "t.onsets_consensus.json");
+  CHECK_EQ(hits.size(), 5u);
+  CHECK(hits.size() == 5 && hits[2].strength == 0.4 && hits[2].expect_trigger);
+  auto ref = bs::dedup_strong_onsets(hits);
+  CHECK(ref.size() == 3 && ref[0] == 1.0 && ref[1] == 3.0 && ref[2] == 4.0);
+}
+
+// ---- the corpus itself (optional) -----------------------------------------------------------
+
+static void test_corpus(const fs::path& edm) {
+  int files = 0, tracks = 0;
+  for (const auto& e : fs::recursive_directory_iterator(edm)) {
+    if (!e.is_regular_file() || e.path().extension() != ".json") continue;
+    try {
+      bs::json::parse_file(e.path());
+      ++files;
+    } catch (const std::exception& ex) {
+      ++g_failures;
+      std::cerr << "corpus JSON doesn't parse: " << ex.what() << "\n";
+    }
+  }
+  for (const auto& e : fs::directory_iterator(edm)) {
+    if (e.path().extension() != ".mp3") continue;
+    const std::string stem = e.path().stem().string();
+    try {
+      auto l = bs::load_drum_labels(bs::drum_label_path(edm, stem),
+                                    edm / (stem + ".onsets_consensus.json"));
+      auto hits = bs::load_consensus_onsets(edm / (stem + ".onsets_consensus.json"));
+      ++g_checks;
+      if (l.kicks.empty() || l.snares.empty() || hits.empty()) {
+        ++g_failures;
+        std::cerr << stem << ": empty labels\n";
+      }
+      ++tracks;
+    } catch (const std::exception& ex) {
+      ++g_failures;
+      std::cerr << stem << ": " << ex.what() << "\n";
+    }
+  }
+  std::cout << "corpus: " << files << " JSON files parsed, " << tracks << " tracks' labels loaded\n";
+  CHECK(files > 0 && tracks > 0);
+}
+
+int main(int argc, char** argv) {
+  test_json_reads_what_python_reads();
+  test_json_refuses_malformed_input();
+  test_python_float_formatting();
+  test_sha256_nist_vectors();
+  test_estimate_audio_latency();
+  test_match_events_f1();
+  test_dedup_strong_onsets();
+  test_match_count();
+  test_match_dont_care();
+  test_drum_hits();
+  test_window();
+  test_mcnemar();
+  test_acoustic_search();
+  test_lag_search_finds_the_planted_lag();
+  test_periodic_ties_go_to_the_prior();
+  test_fallback_when_too_few_detections();
+  test_measured_lag_is_used_and_cross_checked();
+  test_no_detections_score_zero_not_missing();
+  test_empty_labels_are_nan();
+  test_kick_and_snare_in_unison_are_one_hit();
+  test_partial_detector_and_rounding();
+  test_minor_hits_are_dont_care();
+  test_ambiguous_runs_are_scored_and_flagged();
+  test_label_precedence_and_kinds();
+  test_label_refusals();
+  test_consensus_onsets_feed_the_onset_scorer();
+  if (argc > 1) test_corpus(argv[1]);
+  std::printf("%d checks, %d failed\n", g_checks, g_failures);
+  return g_failures ? 1 : 0;
+}
