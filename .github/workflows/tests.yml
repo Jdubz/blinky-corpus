@@ -20,6 +20,18 @@ jobs:
     - name: No host names or private addresses (the repo is public)
       run: python3 scripts/check_topology.py
 
+  # The C++ scorer (cpp/): its tests at -O0, -O2, -ffp-contract=fast and under ASan/UBSan, every
+  # must-fail mutant, and the CLI the test box will call. g++ only, no dependencies.
+  cpp:
+    name: C++ scorer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v5
+    - name: Build and test (tests, mutants, CLI)
+      run: cpp/check.sh
+
   scoring:
     name: Scoring tests
     runs-on: ubuntu-latest

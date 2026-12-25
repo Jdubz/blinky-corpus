@@ -1,0 +1,115 @@
+// blinky_score: score one run's detections against a corpus track's drum labels.
+//
+// Reads one JSON request on stdin and writes DrumScore.as_dict()'s JSON (the Python scorer's keys
+// and rounding) and a newline on stdout:
+//
+//   {"corpus": "<dir with the tracks, e.g. corpus/edm>", "stem": "<track>",
+//    "detections": [[t_s, strength], ...],   the run's detections on the labels' clock
+//    "duration_s": <end>,                     the run's end (s, labels' clock)
+//    "warmup_s": <start>,                     optional, default 0
+//    "lag_ms": <measured lag>,                optional (null or absent: searched for)
+//    "fallback_lag_ms": <ms>,                 optional, default 0
+//    "lag_search": "simulated" | "alsa" | "ffplay" | {"lo_ms", "hi_ms", "prior_ms"}}
+//                                             optional, default "simulated"
+//
+// The labels are drum_label_path(corpus, stem) (human complete, else ADTOF, else legacy), windowed to
+// [warmup_s, duration_s), and scored over duration_s - warmup_s, as blinky-firmware's corpus gate
+// calls score_drums(det, labels.window(warmup, end), end - warmup). The detections are scored as
+// given: the caller picks which ones belong to the window.
+//
+// Any error (malformed request, unknown key, refused labels) exits 1 with the message on stderr.
+#include <cstdio>
+#include <iostream>
+#include <iterator>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include "../blinky_scoring/scoring.h"
+
+namespace bs = blinky_scoring;
+using bs::json::Value;
+
+namespace {
+
+double number(const Value& req, const char* key) {
+  const Value* v = req.find(key);
+  if (!v) throw std::runtime_error(std::string("request: missing '") + key + "'");
+  if (!v->is_number()) throw std::runtime_error(std::string("request: '") + key + "' must be a number");
+  return v->as_number();
+}
+
+std::string string(const Value& req, const char* key) {
+  const Value* v = req.find(key);
+  if (!v || !v->is_string())
+    throw std::runtime_error(std::string("request: '") + key + "' must be a string");
+  return v->as_string();
+}
+
+bs::LagSearch lag_search(const Value* v) {
+  if (!v || v->is_null()) return bs::SIMULATED;
+  if (v->is_string()) {
+    if (v->as_string() == "simulated") return bs::SIMULATED;
+    return bs::acoustic_search(v->as_string());
+  }
+  if (v->is_object()) {
+    for (const auto& k : v->keys())
+      if (k != "lo_ms" && k != "hi_ms" && k != "prior_ms")
+        throw std::runtime_error("request: unknown lag_search key '" + k + "'");
+    return {number(*v, "lo_ms"), number(*v, "hi_ms"), number(*v, "prior_ms")};
+  }
+  throw std::runtime_error(
+      "request: 'lag_search' must be \"simulated\", \"alsa\", \"ffplay\" or {lo_ms, hi_ms, prior_ms}");
+}
+
+std::string run(const std::string& input) {
+  const Value req = bs::json::parse(input);
+  if (!req.is_object()) throw std::runtime_error("request: not a JSON object");
+  static const char* known[] = {"corpus",   "stem",   "detections",      "duration_s",
+                                "warmup_s", "lag_ms", "fallback_lag_ms", "lag_search"};
+  for (const auto& k : req.keys()) {
+    bool ok = false;
+    for (const char* kk : known) ok = ok || k == kk;
+    if (!ok) throw std::runtime_error("request: unknown key '" + k + "'");
+  }
+  const std::string corpus = string(req, "corpus");
+  const std::string stem = string(req, "stem");
+  const double end = number(req, "duration_s");
+  const double warmup = req.contains("warmup_s") ? number(req, "warmup_s") : 0.0;
+  std::optional<double> lag_ms;
+  if (const Value* v = req.find("lag_ms"); v && !v->is_null()) lag_ms = number(req, "lag_ms");
+  const double fallback = req.contains("fallback_lag_ms") ? number(req, "fallback_lag_ms") : 0.0;
+  const bs::LagSearch search = lag_search(req.find("lag_search"));
+
+  const Value* dets = req.find("detections");
+  if (!dets || !dets->is_array()) throw std::runtime_error("request: 'detections' must be a list");
+  std::vector<bs::Detection> det;
+  for (const auto& d : dets->as_array()) {
+    if (!d.is_array() || d.size() != 2 || !d.as_array()[0].is_number() ||
+        !d.as_array()[1].is_number())
+      throw std::runtime_error("request: each detection must be [t_s, strength]");
+    det.emplace_back(d.as_array()[0].as_number(), d.as_array()[1].as_number());
+  }
+
+  const auto path = bs::drum_label_path(corpus, stem);
+  const bs::DrumLabels labels =
+      bs::load_drum_labels(path, std::filesystem::path(corpus) / (stem + ".onsets_consensus.json"));
+  const bs::DrumScore score =
+      bs::score_drums(det, labels.window(warmup, end), end - warmup, lag_ms, fallback, search);
+  return score.to_json();
+}
+
+}  // namespace
+
+int main() {
+  try {
+    std::string input((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+    std::cout << run(input) << "\n";
+    std::cout.flush();
+    return std::cout ? 0 : 1;
+  } catch (const std::exception& e) {
+    std::fprintf(stderr, "blinky_score: %s\n", e.what());
+    return 1;
+  }
+}
