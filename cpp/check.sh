@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Build and test the C++ scorer (CI: tests.yml "C++ scorer"; also runs by hand, g++ only):
-#   1. the tests at -O0, -O2, -O2 -ffp-contract=fast (FMA contraction must not change a result),
-#      and -fsanitize=undefined,address, each also loading every edm/ track's labels
-#   2. every must-fail mutant (blinky_scoring/mutant.h): each must make the tests fail
-#   3. the CLI (tools/blinky_score.cpp), and one request against a real track
+#   1. the tests (tests/test_scoring.cpp, tests/test_pattern_lock.cpp) at -O0, -O2,
+#      -O2 -ffp-contract=fast (FMA contraction must not change a result), and
+#      -fsanitize=undefined,address, each also loading every edm/ track's labels (and scoring every
+#      complete review's pattern lock truth)
+#   2. every must-fail mutant (blinky_scoring/mutant.h): each must make its test file fail
+#   3. the CLIs (tools/blinky_score.cpp, tools/blinky_pattern_lock.cpp), one request each against a
+#      real track
 # Usage: cpp/check.sh [build-dir]   (default: a temporary directory, removed afterwards)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -20,18 +23,23 @@ fi
 
 echo "== tests"
 for variant in "-O0" "-O2" "-O2 -ffp-contract=fast" "-O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all"; do
-    # shellcheck disable=SC2086  # the variant is a list of flags
-    "$CXX" "${FLAGS[@]}" $variant "$HERE/tests/test_scoring.cpp" -o "$OUT/test_scoring"
-    echo "-- $variant"
-    "$OUT/test_scoring" "$EDM"
+    for t in test_scoring test_pattern_lock; do
+        # shellcheck disable=SC2086  # the variant is a list of flags
+        "$CXX" "${FLAGS[@]}" $variant "$HERE/tests/$t.cpp" -o "$OUT/$t"
+        echo "-- $t $variant"
+        "$OUT/$t" "$EDM"
+    done
 done
 
 echo "== mutants (each must fail the tests)"
 n="$(sed -n 's/^#define BS_MUTANT_COUNT \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
-[ -n "$n" ] || { echo "no BS_MUTANT_COUNT in mutant.h" >&2; exit 1; }
+first_pl="$(sed -n 's/^#define BS_PL_MUTANT_FIRST \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
+[ -n "$n" ] && [ -n "$first_pl" ] || { echo "no BS_MUTANT_COUNT or BS_PL_MUTANT_FIRST in mutant.h" >&2; exit 1; }
 survived=0
 for i in $(seq 1 "$n"); do
-    "$CXX" "${FLAGS[@]}" -O0 -DSCORE_MUTANT="$i" "$HERE/tests/test_scoring.cpp" -o "$OUT/mutant"
+    t=test_scoring opt=-O0
+    [ "$i" -lt "$first_pl" ] || t=test_pattern_lock opt=-O2  # its exact-null enumerations want -O2
+    "$CXX" "${FLAGS[@]}" "$opt" -DSCORE_MUTANT="$i" "$HERE/tests/$t.cpp" -o "$OUT/mutant"
     if "$OUT/mutant" >"$OUT/mutant.log" 2>&1; then
         echo "mutant $i SURVIVED (the tests passed with it)"
         survived=1
@@ -54,6 +62,21 @@ esac
 if echo '{"corpus": "/nonexistent", "stem": "x", "detections": [], "duration_s": 1}' \
     | "$OUT/blinky_score" 2>/dev/null; then
     echo "the CLI accepted a missing track" >&2
+    exit 1
+fi
+"$CXX" "${FLAGS[@]}" -O2 "$HERE/tools/blinky_pattern_lock.cpp" -o "$OUT/blinky_pattern_lock"
+human="$(grep -l '"complete": true' "$EDM"/drums_human/*.drums.json | head -n1)"
+stem="$(basename "$human" .drums.json)"
+out="$(printf '{"corpus": "%s", "stem": "%s", "track_s": 120, "cycles": [[10.0, 2.0, []], [12.0, 2.0, []]], "t_from": 10, "end": 14}' \
+    "$EDM" "$stem" | "$OUT/blinky_pattern_lock")"
+echo "$stem, an abstaining predictor: $out"
+case "$out" in
+*'"F": {"f": 0.0, "u": 0.0}, "PL": {"f": 0.0, "u": 0.0}'*'"null": "exact"'*) ;;
+*) echo "unexpected pattern lock CLI output" >&2; exit 1 ;;
+esac
+if echo '{"corpus": "/nonexistent", "stem": "x", "track_s": 1, "cycles": [], "t_from": 0, "end": 1}' \
+    | "$OUT/blinky_pattern_lock" 2>/dev/null; then
+    echo "the pattern lock CLI accepted a missing track" >&2
     exit 1
 fi
 echo "C++ scorer: all checks passed"
