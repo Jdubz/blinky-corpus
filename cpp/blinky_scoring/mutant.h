@@ -63,6 +63,11 @@
 //  47  segment_onsets: a label at the segment's end is in it (t <= end)
 //  48  score_run: the drum labels windowed to the recording's end, not the segment's
 //  49  PySum: a plain sum, not Python's compensated one
+// Each detection's part in drum F (drum_scoring.h's drum_pick_truth, against tests/test_scoring.cpp):
+//  50  drum_pick_truth: the statuses in time order, not the detections' given order
+//  51  drum_pick_truth: the lag added to the detections instead of removed
+//  52  drum_pick_truth: no detection is ever on a minor hit (left over means false)
+//  53  match_sorted: matched_ests names the detection after the matched one
 #define BS_PL_MUTANT_FIRST 17
 #define BS_PL_MUTANT_LAST 37
-#define BS_MUTANT_COUNT 49
+#define BS_MUTANT_COUNT 53

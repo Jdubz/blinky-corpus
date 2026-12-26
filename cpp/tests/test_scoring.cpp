@@ -570,6 +570,63 @@ static void test_minor_hits_are_dont_care() {
   CHECK_NEAR(s2.drum_f, 2 * (5.0 / 6.0) / (5.0 / 6.0 + 1.0), 1e-15);
 }
 
+static void test_drum_pick_truth() {
+  // matched_ests: the detection each matched label took, beside matched_refs.
+  std::vector<std::size_t> refs, ests;
+  CHECK_EQ(bs::detail::match_sorted({0.5, 1.0, 1.9, 3.0}, {1.0, 2.0, 4.0}, 0.125, &refs, &ests), 2);
+  CHECK(refs == (std::vector<std::size_t>{0, 1}) && ests == (std::vector<std::size_t>{1, 2}));
+
+  // Given out of time order, at a 250 ms lag: the statuses come back in the given order (not time order).
+  bs::DrumLabels l;
+  l.kicks = {1.0, 2.0, 3.0};
+  l.snares = {2.0, 4.0};  // the snare at 2.0 is in unison with the kick: one hit
+  l.minor_snares = {5.0};
+  const std::vector<bs::Detection> d{{1.25, 1}, {4.25, 1}, {5.25, 1}, {6.25, 1}, {2.25, 1}, {2.26, 1}};
+  const auto s = bs::score_drums(d, l, 10.0, 250.0);
+  const auto t = bs::drum_pick_truth(d, l, *s.lag_ms);
+  const std::vector<bs::PickTruth> want{bs::PICK_DRUM,  bs::PICK_DRUM, bs::PICK_MINOR,
+                                        bs::PICK_FALSE, bs::PICK_DRUM, bs::PICK_FALSE};
+  CHECK(t == want);
+  // Its DRUM count is drum F's true positives: 3 of 5 counted detections (one on the minor hit).
+  long long tp = 0, minor = 0;
+  for (auto x : t) tp += x == bs::PICK_DRUM, minor += x == bs::PICK_MINOR;
+  CHECK_EQ(tp, 3);
+  CHECK_EQ(minor, s.n_on_minor);
+  const double p = 3.0 / 5.0, r = 3.0 / 4.0;
+  CHECK_NEAR(s.drum_f, 2 * p * r / (p + r), 1e-15);
+  // The lag is the caller's: at 0 ms nothing is within 50 ms of a hit.
+  for (auto x : bs::drum_pick_truth(d, l, 0.0)) CHECK(x == bs::PICK_FALSE);
+  CHECK(bs::drum_pick_truth({}, l, 0.0).empty());
+
+  // Across many detection sets, the DRUM count equals drum F's true positives (drum F recomputed
+  // from the statuses is score_drums' own, bit for bit).
+  std::vector<double> kicks, snares;
+  groove(kicks, snares, 8);
+  bs::DrumLabels g;
+  g.kicks = kicks;
+  g.snares = snares;
+  const auto hits = bs::drum_hits(kicks, snares);
+  for (int k = 0; k < 40; ++k) {
+    std::vector<bs::Detection> det;
+    for (std::size_t i = 0; i < hits.size(); ++i)
+      if ((i * 7 + k) % 5) det.emplace_back(hits[i] + 0.2 + jitter(static_cast<int>(i) + k, 0.06), 1.0);
+    for (int i = 0; i < 10 + k; ++i) det.emplace_back(1.0 + i * 0.37 + k * 0.011, 1.0);
+    const auto sc = bs::score_drums(det, g, 40.0, 200.0);
+    const auto st = bs::drum_pick_truth(det, g, *sc.lag_ms);
+    long long n = 0;
+    for (auto x : st) n += x == bs::PICK_DRUM;
+    const double pp = static_cast<double>(n) / static_cast<double>(det.size());
+    const double rr = static_cast<double>(n) / static_cast<double>(hits.size());
+    CHECK_EQ(n, bs::match_count([&] {
+               std::vector<double> e;
+               for (const auto& x : det) e.push_back(x.first - 0.2);
+               std::sort(e.begin(), e.end());
+               return e;
+             }(), hits, bs::DRUM_TOL_SEC));
+    CHECK_EQ(sc.drum_f, (pp + rr) > 0 ? 2 * pp * rr / (pp + rr) : 0.0);
+  }
+}
+
 static void test_ambiguous_runs_are_scored_and_flagged() {
   std::vector<double> kicks;
   for (int i = 0; i < 60; ++i) kicks.push_back(1.0 + 0.5 * i);
@@ -1000,6 +1057,7 @@ int main(int argc, char** argv) {
   test_kick_and_snare_in_unison_are_one_hit();
   test_partial_detector_and_rounding();
   test_minor_hits_are_dont_care();
+  test_drum_pick_truth();
   test_ambiguous_runs_are_scored_and_flagged();
   test_label_precedence_and_kinds();
   test_label_refusals();

@@ -236,4 +236,56 @@ inline DrumScore score_drums(const std::vector<Detection>& detections, const Dru
   return s;
 }
 
+// How a detection counts in score_drums' drum F (drum_pick_truth).
+enum PickTruth : int { PICK_FALSE = 0, PICK_DRUM = 1, PICK_MINOR = 2 };
+
+// Each detection's part in score_drums' drum F, in the detections' order, at the lag that score
+// used (`lag_ms`: its DrumScore's lag_ms, so the lag stays score_drums' decision). The detections
+// less the lag (in time order, ties in their given order) are matched by drum F's own one-to-one
+// matching (match_count: the greedy maximum matching, at DRUM_TOL_SEC) against drum_hits (a kick
+// and a snare in unison one hit): PICK_DRUM where it pairs the detection with a hit. Of those left
+// over, the ones the same matching pairs with one of the owner's minor hits (the don't-care set)
+// are PICK_MINOR, the rest PICK_FALSE. The PICK_DRUM count is drum F's true positives exactly.
+// PICK_MINOR is an assignment, so its count is at most score_drums' n_on_minor (a difference of
+// two maximum matchings, match_dont_care): with the hits' matching it makes one matching of the
+// detections against hits and minor hits together. No minor hits: no PICK_MINOR.
+inline std::vector<PickTruth> drum_pick_truth(const std::vector<Detection>& detections,
+                                              const DrumLabels& labels, double lag_ms) {
+  const std::vector<double> hits = drum_hits(labels.kicks, labels.snares);
+  const std::vector<double> minor = labels.minor();
+  std::vector<std::pair<double, std::size_t>> order;  // (time less the lag, the detection's index)
+  order.reserve(detections.size());
+  for (std::size_t i = 0; i < detections.size(); ++i)
+    order.emplace_back(BS_MUTANT(51) ? detections[i].first + lag_ms / 1000.0
+                                     : detections[i].first - lag_ms / 1000.0,
+                       i);
+  std::stable_sort(order.begin(), order.end(),
+                   [](const auto& a, const auto& b) { return a.first < b.first; });
+  std::vector<double> est;
+  est.reserve(order.size());
+  for (const auto& o : order) est.push_back(o.first);
+  std::vector<PickTruth> out(detections.size(), PICK_FALSE);
+  std::vector<std::size_t> matched;
+  detail::match_sorted(est, hits, DRUM_TOL_SEC, nullptr, &matched);
+  std::vector<bool> drum(est.size(), false);
+  for (std::size_t j : matched)
+    if (j < est.size()) drum[j] = true;
+  std::vector<double> left;
+  std::vector<std::size_t> left_at;  // left's positions in est
+  for (std::size_t j = 0; j < est.size(); ++j) {
+    if (drum[j]) {
+      out[BS_MUTANT(50) ? j : order[j].second] = PICK_DRUM;
+    } else {
+      left.push_back(est[j]);
+      left_at.push_back(j);
+    }
+  }
+  if (!minor.empty() && !BS_MUTANT(52)) {
+    std::vector<std::size_t> on_minor;
+    detail::match_sorted(left, minor, DRUM_TOL_SEC, nullptr, &on_minor);
+    for (std::size_t k : on_minor) out[order[left_at[k]].second] = PICK_MINOR;
+  }
+  return out;
+}
+
 }  // namespace blinky_scoring
