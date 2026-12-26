@@ -34,11 +34,15 @@ done
 echo "== mutants (each must fail the tests)"
 n="$(sed -n 's/^#define BS_MUTANT_COUNT \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
 first_pl="$(sed -n 's/^#define BS_PL_MUTANT_FIRST \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
-[ -n "$n" ] && [ -n "$first_pl" ] || { echo "no BS_MUTANT_COUNT or BS_PL_MUTANT_FIRST in mutant.h" >&2; exit 1; }
+last_pl="$(sed -n 's/^#define BS_PL_MUTANT_LAST \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
+[ -n "$n" ] && [ -n "$first_pl" ] && [ -n "$last_pl" ] ||
+    { echo "no BS_MUTANT_COUNT, BS_PL_MUTANT_FIRST or BS_PL_MUTANT_LAST in mutant.h" >&2; exit 1; }
 survived=0
 for i in $(seq 1 "$n"); do
     t=test_scoring opt=-O0
-    [ "$i" -lt "$first_pl" ] || t=test_pattern_lock opt=-O2  # its exact-null enumerations want -O2
+    if [ "$i" -ge "$first_pl" ] && [ "$i" -le "$last_pl" ]; then
+        t=test_pattern_lock opt=-O2  # its exact-null enumerations want -O2
+    fi
     "$CXX" "${FLAGS[@]}" "$opt" -DSCORE_MUTANT="$i" "$HERE/tests/$t.cpp" -o "$OUT/mutant"
     if "$OUT/mutant" >"$OUT/mutant.log" 2>&1; then
         echo "mutant $i SURVIVED (the tests passed with it)"

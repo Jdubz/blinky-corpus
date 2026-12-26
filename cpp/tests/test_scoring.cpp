@@ -404,6 +404,71 @@ static void test_measured_lag_is_used_and_cross_checked() {
   auto none = bs::estimate_lag({}, ref, 32.0, bs::SIMULATED, 0.05, 30.0);
   CHECK(none.note && *none.note == "the music gave no lag near the measured one to check it against");
   CHECK(!none.check_ms && none.matches == 0);
+  CHECK(!none.check_width_ms && !none.check_ambiguous && !none.check_runner_up_ms);
+  // Estimated and fallback lags have no check, so nothing about its pin.
+  auto est = bs::estimate_lag(d, ref, 32.0, bs::SIMULATED, 0.05);
+  CHECK(!est.check_width_ms && !est.check_ambiguous && !est.check_runner_up_ms);
+}
+
+// How tightly the music pins the measured lag's check (lag.h's header: the bootstrap width).
+static void test_check_width_pinned_vs_plateau() {
+  std::vector<double> kicks, snares;
+  groove(kicks, snares, 32);
+  auto ref = merged(kicks, snares);
+  // Pinned: one detection per label, 100 ms late, within +-4 ms. Every resample's check is ~100.
+  auto pinned = bs::estimate_lag(at(ref, 0.100, 0.004), ref, 62.0, bs::SIMULATED, 0.05, 100.0);
+  CHECK(pinned.check_ms && pinned.check_width_ms);
+  CHECK_NEAR(*pinned.check_ms, 100.0, 2.0);
+  CHECK(*pinned.check_width_ms <= 5.0);
+  CHECK(pinned.check_ambiguous && !*pinned.check_ambiguous);
+  // A plateau: the detections spread evenly over the match tolerance (-40, -20, 0, +20, +40 ms
+  // around 100 ms, in turn), so every lag in the plateau matches as well and the refinement's
+  // histogram has five equal modes. Each resample tips it to one of them.
+  std::vector<bs::Detection> spread;
+  for (std::size_t i = 0; i < ref.size(); ++i)
+    spread.emplace_back(ref[i] + 0.100 + 0.020 * (static_cast<double>(i % 5) - 2.0), 1.0);
+  auto flat = bs::estimate_lag(spread, ref, 62.0, bs::SIMULATED, 0.05, 100.0);
+  CHECK(flat.check_ms && flat.check_width_ms);
+  CHECK(*flat.check_width_ms >= 60.0);
+  CHECK(flat.check_ambiguous && !*flat.check_ambiguous);  // one wide peak: no runner-up to tie
+  // The same run every time: the bootstrap's seed is fixed.
+  auto again = bs::estimate_lag(spread, ref, 62.0, bs::SIMULATED, 0.05, 100.0);
+  CHECK(again.check_width_ms && *again.check_width_ms == *flat.check_width_ms);
+  // Three detections on labels: a check, but most resamples repeat one and fall under
+  // MIN_MATCHES, so the interval is unbounded (null), never the few resamples that had a check.
+  auto three = bs::estimate_lag(at({ref[3], ref[20], ref[40]}, 0.100), ref, 62.0, bs::SIMULATED,
+                                0.05, 100.0);
+  CHECK(three.check_ms && !three.check_width_ms);
+  // The keys: after lagCheckMs, in CPP_ONLY_LAG_KEYS' order.
+  Value d = pinned.as_dict();
+  const auto& keys = d.keys();
+  auto at_key = std::find(keys.begin(), keys.end(), std::string("lagCheckMs"));
+  CHECK(at_key != keys.end() && keys.end() - at_key >= 4);
+  if (at_key != keys.end() && keys.end() - at_key >= 4)
+    for (std::size_t i = 0; i < 3; ++i)
+      CHECK_EQ(*(at_key + 1 + i), std::string(bs::CPP_ONLY_LAG_KEYS[i]));
+  CHECK(d.at("lagCheckWidthMs").is_number() && d.at("lagCheckAmbiguous").is_bool() &&
+        !d.at("lagCheckAmbiguous").is_true() && d.at("lagCheckRunnerUpMs").is_null());
+  CHECK(three.as_dict().at("lagCheckWidthMs").is_null());
+}
+
+// The check's own ambiguity: labels every 100 ms, so in the +-100 ms check window the lags 100 ms
+// either side of the measured one match as well (a tolerance of 20 ms keeps the peaks apart).
+static void test_check_ambiguity_is_carried_through() {
+  std::vector<double> ref;
+  for (int i = 0; i < 200; ++i) ref.push_back(1.0 + 0.1 * i);
+  auto e = bs::estimate_lag(at(ref, 0.100, 0.002), ref, 22.0, bs::SIMULATED, 0.02, 100.0);
+  CHECK(e.check_ms && e.check_ambiguous && *e.check_ambiguous);
+  CHECK_NEAR(*e.check_ms, 100.0, 3.0);  // the tie goes to the measured lag (the check's prior)
+  // A tied peak's plateau centre: 190 (its plateau 180..200 ends at the window's edge) or 10.
+  CHECK(e.check_runner_up_ms && std::fabs(std::fabs(*e.check_runner_up_ms - 100.0) - 90.0) <= 10.0);
+  // The bootstrap can't see this (every resample's tie goes to the prior the same way): the rule
+  // reads the ambiguity besides the width.
+  CHECK(e.check_width_ms && *e.check_width_ms <= 5.0);
+  CHECK(!e.ambiguous && !e.runner_up_ms);  // the measured lag itself is not in question
+  Value d = e.as_dict();
+  CHECK(d.at("lagCheckAmbiguous").is_true());
+  CHECK_EQ(d.at("lagCheckRunnerUpMs").as_number(), *e.check_runner_up_ms);
 }
 
 // ---- drum_scoring.h: score_drums --------------------------------------------------------------
@@ -425,8 +490,10 @@ static void test_no_detections_score_zero_not_missing() {
                "\"detections\": 0, \"lagEstimated\": false, \"provisional\": [\"snare_r50\"], "
                "\"lagSource\": \"fallback\", \"lagWindowMs\": [-50.0, 300.0], \"lagPriorMs\": 0.0, "
                "\"lagMatches\": 0, \"lagRunnerUpMs\": null, \"lagRunnerUpMatches\": null, "
-               "\"lagAmbiguous\": false, \"lagCheckMs\": null, \"lagNote\": \"fewer than 3 detections "
-               "match a label at any lag in -50..300 ms; scored at the fallback 50 ms\"}"));
+               "\"lagAmbiguous\": false, \"lagCheckMs\": null, \"lagCheckWidthMs\": null, "
+               "\"lagCheckAmbiguous\": null, \"lagCheckRunnerUpMs\": null, "
+               "\"lagNote\": \"fewer than 3 detections match a label at any lag in -50..300 ms; "
+               "scored at the fallback 50 ms\"}"));
 }
 
 static void test_empty_labels_are_nan() {
@@ -723,6 +790,8 @@ int main(int argc, char** argv) {
   test_periodic_ties_go_to_the_prior();
   test_fallback_when_too_few_detections();
   test_measured_lag_is_used_and_cross_checked();
+  test_check_width_pinned_vs_plateau();
+  test_check_ambiguity_is_carried_through();
   test_no_detections_score_zero_not_missing();
   test_empty_labels_are_nan();
   test_kick_and_snare_in_unison_are_one_hit();
