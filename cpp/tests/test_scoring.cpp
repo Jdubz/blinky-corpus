@@ -736,6 +736,209 @@ static void test_consensus_onsets_feed_the_onset_scorer() {
   CHECK(ref.size() == 3 && ref[0] == 1.0 && ref[1] == 3.0 && ref[2] == 4.0);
 }
 
+// ---- run_scoring.h --------------------------------------------------------------------------
+
+// This file's directory (cpp/tests/), as compiled: check.sh passes an absolute path.
+static const fs::path kTests = fs::absolute(fs::path(__FILE__)).parent_path();
+static const fs::path kGolden = kTests / "golden" / "run";
+
+// tests/golden/run/: a one-track corpus (t: onsets every 0.5 s with weak and near-duplicate ones,
+// ADTOF drums, a tempo, a repetition map), two runs' requests built by hand (a measured lag; a
+// searched one whose latency estimate is implausible), and the answers the Python reference gave
+// for them (blinky_scoring's score_device_run + format_score_summary, blinky_time's tempo.py and
+// repetition.py), as text: every key, its order and every digit. The C++-only lag keys aside.
+static void test_run_matches_the_python_reference() {
+  Value reqs = bs::json::parse_file(kGolden / "requests.json");
+  std::ifstream f(kGolden / "expected.json");
+  std::vector<std::string> expected;
+  for (std::string line; std::getline(f, line);)
+    if (!line.empty()) expected.push_back(line);
+  CHECK_EQ(reqs.size(), expected.size());
+  for (std::size_t i = 0; i < reqs.size() && i < expected.size(); ++i) {
+    bs::RunRequest r = bs::parse_run_request(
+        reqs.as_array()[i], bs::acoustic_search(reqs.as_array()[i].at("lag_search").as_string()));
+    r.context.corpus = kGolden;
+    Value out = bs::score_run(r.capture, r.context);
+    Value drums = Value::object();
+    const Value& d = out.at("drums");
+    for (std::size_t k = 0; k < d.keys().size(); ++k) {
+      bool cpp_only = false;
+      for (const char* c : bs::CPP_ONLY_LAG_KEYS) cpp_only = cpp_only || d.keys()[k] == c;
+      if (!cpp_only) drums.set(d.keys()[k], d.values()[k]);
+    }
+    out.set("drums", drums);
+    CHECK_EQ(bs::json::dump(out), expected[i]);
+  }
+}
+
+static void test_run_request_refusals() {
+  Value ok = bs::json::parse_file(kGolden / "requests.json").as_array()[0];
+  auto with = [&](const char* key, const std::string& json) {
+    Value r = ok;
+    r.set(key, bs::json::parse(json));
+    return r;
+  };
+  CHECK_THROWS(bs::parse_run_request(with("extra", "1"), bs::SIMULATED), "unknown key 'extra'");
+  CHECK_THROWS(bs::parse_run_request(with("transients", "[[1]]"), bs::SIMULATED),
+               "each transient must be [ts_ms, strength]");
+  CHECK_THROWS(bs::parse_run_request(with("music_states", "[[1, 1, 0.5, null, null, null, null]]"),
+                                     bs::SIMULATED),
+               "a bool");
+  CHECK_THROWS(bs::parse_run_request(with("signal_frames", "[[1, 0.5, 0.1]]"), bs::SIMULATED),
+               "one value per signal_names");
+  CHECK_THROWS(bs::parse_run_request(with("seek_s", "\"2\""), bs::SIMULATED), "'seek_s' must be a number");
+  // A track without onset labels is refused, never scored as empty.
+  bs::RunRequest r = bs::parse_run_request(with("stem", "\"nope\""), bs::SIMULATED);
+  r.context.corpus = kGolden;
+  CHECK_THROWS(bs::score_run(r.capture, r.context), "no onset labels for track 'nope'");
+}
+
+// Python's sum() of floats is compensated (CPython 3.12 on): the run scorer's means match it.
+static void test_py_sum_is_pythons() {
+  CHECK_EQ(bs::detail::py_sum({1e16, 1.0, -1e16}), 1.0);  // a plain loop: 0.0
+  CHECK_EQ(bs::detail::py_sum({0.1, 0.2, 0.3}), 0.6);      // a plain loop: 0.6000000000000001
+  CHECK_EQ(bs::detail::py_sum({}), 0.0);
+  CHECK_EQ(bs::detail::mean_of({0.1, 0.2, 0.3, 0.4}), 0.25);
+}
+
+static void test_onset_labels_and_the_human_overlay() {
+  TempCorpus c;
+  c.write("t.onsets_consensus.json",
+          "{\"onsets\": [{\"time\": 1.0, \"strength\": 0.9}, {\"time\": 2.0},"
+          " {\"time\": 3.0, \"strength\": 0.5}, {\"time\": 4.0, \"strength\": 1.0}]}");
+  const fs::path cons = c.dir / "t.onsets_consensus.json";
+  const fs::path human = bs::human_edits_path(c.dir, "t");
+  auto plain = bs::load_onset_labels(cons, human);  // no overlay: as they are, strength 1 by default
+  CHECK(plain.size() == 4 && plain[1].time == 2.0 && plain[1].strength == 1.0);
+  // Index 0 moved past index 1 and re-weighted, 2 removed, a created label at 0.5.
+  c.write("t.onsets_human.json",
+          "{\"source_count\": 4, \"edits\": {\"0\": {\"time\": 2.5, \"strength\": 0.3, \"edited\": true},"
+          " \"2\": {\"removed\": true}, \"3\": {\"edited\": true}},"
+          " \"created\": [{\"time\": 0.5, \"strength\": 0.7}]}");
+  auto m = bs::load_onset_labels(cons, human);
+  CHECK_EQ(m.size(), 4u);
+  CHECK(m.size() == 4 && m[0].time == 0.5 && m[0].strength == 0.7 && m[1].time == 2.0 &&
+        m[2].time == 2.5 && m[2].strength == 0.3 && m[3].time == 4.0);
+  // The overlay's indices are stale once the auto list changed length: refused.
+  c.write("t.onsets_human.json", "{\"source_count\": 5, \"edits\": {}}");
+  CHECK_THROWS(bs::load_onset_labels(cons, human), "edits doc references 5 auto onsets");
+  c.write("t.onsets_human.json", "{\"edits\": {}, \"created\": [{\"time\": 1.0}]}");
+  CHECK_THROWS(bs::load_onset_labels(cons, human), "created[0] missing required field 'strength'");
+  c.write("t.onsets_human.json", "{\"edits\": {}, \"created\": [{\"time\": -1.0, \"strength\": 1}]}");
+  CHECK_THROWS(bs::load_onset_labels(cons, human), "created[0].time is negative");
+
+  // The segment played: seek <= t < seek + segment, re-timed.
+  std::vector<bs::OnsetLabel> on{{1.0, 1}, {2.0, 1}, {3.0, 1}, {4.0, 1}};
+  auto seg = bs::segment_onsets(on, 2.0, 2.0);
+  CHECK(seg.size() == 2 && seg[0].time == 0.0 && seg[1].time == 1.0);
+  CHECK_THROWS(bs::segment_onsets(on, -1.0, 2.0), "negative seek");
+}
+
+// The PLP's autocorrelation is searched within +-10% of the firmware's period (at least one lag):
+// a pulse that repeats every 10 stream samples (20 Hz) under a reported period of 34.375 frames
+// (11 samples) still scores its exact repeat, 1.
+static void test_plp_autocorr_searches_around_the_period() {
+  bs::RunCapture cap;
+  cap.duration_ms = 10000;
+  for (int i = 0; i < 200; ++i)
+    cap.music_states.push_back({i * 50.0, true, 0.5, (i % 10) / 10.0, 34.375, std::nullopt, std::nullopt});
+  Value out = bs::score_device_run(cap, 0.0, {}, std::nullopt, 0.0, bs::SIMULATED);
+  CHECK_EQ(out.at("plp").at("autoCorr").as_number(), 1.0);
+  CHECK(out.at("drums").is_null());  // no drum labels: no drum score (absent, not zero)
+}
+
+static void test_tempo() {
+  // Accuracy 2: half, double and triple time are as right as the tempo itself.
+  CHECK_EQ(bs::octave_error(120.0, 60.0), 0.0);
+  CHECK_EQ(bs::octave_error(40.0, 120.0), 0.0);
+  CHECK_NEAR(bs::octave_error(126.0, 120.0), 0.05, 1e-12);
+  std::vector<bs::RunMusicState> st;
+  CHECK_EQ(bs::json::dump(bs::tempo_score(st, std::nullopt)),
+           std::string("{\"bpm\": null, \"why\": \"no ground-truth tempo for this track\"}"));
+  // The first half of the states with a period is the lock-in, left out: 30 states, 15 kept
+  // (fewer than 20), then 50 (25 kept: 31.25 frames is 120 BPM, against a 60 BPM reference).
+  for (int i = 0; i < 30; ++i) st.push_back({i * 50.0, true, 1.0, std::nullopt, 31.25, std::nullopt, std::nullopt});
+  CHECK_EQ(bs::json::dump(bs::tempo_score(st, 60.0)),
+           std::string("{\"bpm\": null, \"why\": \"15 frames with a period (< 20)\"}"));
+  for (int i = 30; i < 50; ++i) st.push_back({i * 50.0, true, 1.0, std::nullopt, 31.25, std::nullopt, std::nullopt});
+  st.push_back({2600.0, true, 1.0, std::nullopt, 0.0, std::nullopt, std::nullopt});  // no period
+  CHECK_EQ(bs::json::dump(bs::tempo_score(st, 60.0)),
+           std::string("{\"bpm\": 120.0, \"gtBpm\": 60.0, \"err\": 0.0, \"acc2\": true, \"frames\": 25}"));
+}
+
+// repS against blinky-firmware consistency.py's own results (tests/golden/repetition/, the corpus's
+// Python test's goldens: scripts/repetition_golden.py), to its 1e-9.
+static void test_consistency_matches_consistency_py() {
+  const fs::path dir = kTests.parent_path().parent_path() / "tests" / "golden" / "repetition";
+  int files = 0;
+  for (const auto& e : fs::directory_iterator(dir)) {
+    if (e.path().extension() != ".json") continue;
+    ++files;
+    Value g = bs::json::parse_file(e.path());
+    bs::Repetition rep{g.at("lag_s").as_number(), g.at("frame_s").as_number(),
+                       static_cast<long long>(g.at("n_frames").as_number()), {}};
+    for (const auto& r : g.at("regions").as_array())
+      rep.regions.emplace_back(static_cast<long long>(r.as_array()[0].as_number()),
+                               static_cast<long long>(r.as_array()[1].as_number()));
+    for (const auto& c : g.at("cases").as_array()) {
+      std::vector<double> t, st;
+      for (const auto& x : c.at("times").as_array()) t.push_back(x.as_number());
+      for (const auto& x : c.at("strengths").as_array()) st.push_back(x.as_number());
+      bs::Consistency got = bs::consistency(t, st, rep, c.at("t_start").as_number(), c.at("t_end").as_number());
+      const Value& want = c.at("result");
+      CHECK_EQ(got.n, static_cast<long long>(want.at("n").as_number()));
+      auto same = [&](const std::optional<double>& x, const char* k) {
+        const Value& w = want.at(k);
+        if (w.is_null()) CHECK(!x);
+        else CHECK(x && std::fabs(*x - w.as_number()) <= 1e-9);
+      };
+      same(got.rep, "rep");
+      same(got.rep_s, "rep_s");
+      same(got.coverage, "coverage");
+      CHECK_NEAR(got.lag_s, want.at("lag_s").as_number(), 1e-9);
+    }
+  }
+  CHECK(files >= 2);
+  // A 2 s loop played 12 times: the same hits every repeat score 1; strengths that alternate per
+  // bar cost repS, not rep.
+  bs::Repetition loop{2.0, 0.008, 3000, {{0, 2750}}};
+  std::vector<double> times, ones, alt;
+  const double bar[] = {0.0, 0.5, 0.75, 1.0, 1.5};
+  for (int n = 0; n < 12; ++n)
+    for (double h : bar) times.push_back(n * 2.0 + h);
+  for (std::size_t k = 0; k < times.size(); ++k) {
+    ones.push_back(1.0);
+    alt.push_back((k / 5) % 2 ? 0.5 : 1.0);
+  }
+  bs::Consistency same = bs::consistency(times, ones, loop, 2.0, 24.0);
+  CHECK(same.rep && same.rep_s && std::fabs(*same.rep - 1.0) < 1e-12 && std::fabs(*same.rep_s - 1.0) < 1e-12);
+  bs::Consistency soft = bs::consistency(times, alt, loop, 2.0, 24.0);
+  CHECK(soft.rep && soft.rep_s && std::fabs(*soft.rep - 1.0) < 1e-12 && *soft.rep_s < 0.7);
+}
+
+static void test_repetition_refusals_and_absence() {
+  TempCorpus c;
+  c.write("r.json", "{\"schema\": 2, \"lag_s\": 1, \"frame_s\": 0.05, \"n_frames\": 10, \"regions\": []}");
+  CHECK_THROWS(bs::load_repetition(c.dir / "r.json"), "schema 2, expected 1");
+  c.write("r.json", "{\"schema\": 1, \"lag_s\": 0, \"frame_s\": 0.05, \"n_frames\": 10, \"regions\": []}");
+  CHECK_THROWS(bs::load_repetition(c.dir / "r.json"), "bad lag_s/frame_s/n_frames");
+  c.write("r.json",
+          "{\"schema\": 1, \"lag_s\": 1, \"frame_s\": 0.05, \"n_frames\": 10, \"regions\": [[4, 6], [5, 8]]}");
+  CHECK_THROWS(bs::load_repetition(c.dir / "r.json"), "region [5, 8) out of order");
+  std::vector<bs::RunTransient> tr;
+  CHECK_EQ(bs::json::dump(bs::repetition_score(tr, 0, std::nullopt, 0, 1000, 10.0)),
+           std::string("{\"repS\": null, \"why\": \"no repetition map for this track\"}"));
+  bs::Repetition rep{1.0, 0.05, 100, {{0, 50}}};
+  CHECK_EQ(bs::json::dump(bs::repetition_score(tr, 0, rep, 0, 1000, std::nullopt)),
+           std::string("{\"repS\": null, \"why\": \"no lag for the run\"}"));
+  // Too few detections in repeated audio: no rep or repS, the count and the coverage still (50 of
+  // the 81 frames in [0, 5 - 1]).
+  tr.push_back({100.0, 1.0});
+  CHECK_EQ(bs::json::dump(bs::repetition_score(tr, 0, rep, 0, 5000, 0.0)),
+           std::string("{\"repS\": null, \"rep\": null, \"coverage\": 0.6173, \"n\": 1, \"lagS\": 1.0,"
+                       " \"why\": \"1 detections in repeated audio (too few to score)\"}"));
+}
+
 // ---- the corpus itself (optional) -----------------------------------------------------------
 
 static void test_corpus(const fs::path& edm) {
@@ -801,6 +1004,14 @@ int main(int argc, char** argv) {
   test_label_precedence_and_kinds();
   test_label_refusals();
   test_consensus_onsets_feed_the_onset_scorer();
+  test_run_matches_the_python_reference();
+  test_run_request_refusals();
+  test_py_sum_is_pythons();
+  test_onset_labels_and_the_human_overlay();
+  test_plp_autocorr_searches_around_the_period();
+  test_tempo();
+  test_consistency_matches_consistency_py();
+  test_repetition_refusals_and_absence();
   if (argc > 1) test_corpus(argv[1]);
   std::printf("%d checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;
