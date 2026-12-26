@@ -75,6 +75,11 @@ case "$out" in
 *'"drums": {'*'"onsetTracking": {"f1": 0.0'*'"tempo": {'*'"repetition": {'*) ;;
 *) echo "unexpected run-mode CLI output" >&2; exit 1 ;;
 esac
+if printf '{"mode": "run", "corpus": "%s", "stem": "%s", "seek_s": 0, "segment_ms": 30000, "duration_ms": 30000, "audio_start_ms": 0, "transients": [], "music_states": [], "signal_names": [], "signal_frames": []}' \
+    "$EDM" "$stem" | "$OUT/blinky_score" 2>/dev/null; then
+    echo "the CLI scored a run without its lag search" >&2
+    exit 1
+fi
 "$CXX" "${FLAGS[@]}" -O2 "$HERE/tools/blinky_pattern_lock.cpp" -o "$OUT/blinky_pattern_lock"
 human="$(grep -l '"complete": true' "$EDM"/drums_human/*.drums.json | head -n1)"
 stem="$(basename "$human" .drums.json)"

@@ -29,7 +29,9 @@
 //    "duration_ms": <ms>,       the recording's length (TestData.duration): the scores' duration
 //    "audio_start_ms": <ms>,    when the audio started (epoch ms, every timestamp's zero)
 //    "lag_ms": <ms> | null,     optional: the measured lag (null or absent: searched for)
-//    "lag_search": ...,         optional, as above
+//    "lag_search": ...,         required, as above: the player that ran ("simulated" for none).
+//                               No default: score_device_run's is ffplay's, the drum mode's
+//                               "simulated", and a run scored at the wrong window is silently off
 //    "transients": [[ts_ms, strength], ...],
 //    "music_states": [[ts_ms, active, confidence, plp_pulse, plp_period, reliability,
 //                      nn_agreement], ...]     (the last four null when the firmware didn't send them)
@@ -95,7 +97,10 @@ void only_known(const Value& req, const char* const (&known)[N]) {
 }
 
 std::string run_mode(const Value& req) {
-  const bs::RunRequest r = bs::parse_run_request(req, lag_search(req.find("lag_search")));
+  const Value* search = req.find("lag_search");
+  if (!search || search->is_null())
+    throw std::runtime_error("request: a run needs 'lag_search' (the player that ran, or \"simulated\")");
+  const bs::RunRequest r = bs::parse_run_request(req, lag_search(search));
   return bs::json::dump(bs::score_run(r.capture, r.context));
 }
 
