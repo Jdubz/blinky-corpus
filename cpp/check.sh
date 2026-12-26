@@ -5,8 +5,8 @@
 #      -fsanitize=undefined,address, each also loading every edm/ track's labels (and scoring every
 #      complete review's pattern lock truth)
 #   2. every must-fail mutant (blinky_scoring/mutant.h): each must make its test file fail
-#   3. the CLIs (tools/blinky_score.cpp, tools/blinky_pattern_lock.cpp), one request each against a
-#      real track
+#   3. the CLIs (tools/blinky_score.cpp in both modes, tools/blinky_pattern_lock.cpp), a request each
+#      against a real track
 # Usage: cpp/check.sh [build-dir]   (default: a temporary directory, removed afterwards)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -68,6 +68,13 @@ if echo '{"corpus": "/nonexistent", "stem": "x", "detections": [], "duration_s":
     echo "the CLI accepted a missing track" >&2
     exit 1
 fi
+out="$(printf '{"mode": "run", "corpus": "%s", "stem": "%s", "seek_s": 0, "segment_ms": 30000, "duration_ms": 30000, "audio_start_ms": 0, "lag_search": "alsa", "transients": [], "music_states": [], "signal_names": [], "signal_frames": []}' \
+    "$EDM" "$stem" | "$OUT/blinky_score")"
+echo "$stem, an empty run: $out"
+case "$out" in
+*'"drums": {'*'"onsetTracking": {"f1": 0.0'*'"tempo": {'*'"repetition": {'*) ;;
+*) echo "unexpected run-mode CLI output" >&2; exit 1 ;;
+esac
 "$CXX" "${FLAGS[@]}" -O2 "$HERE/tools/blinky_pattern_lock.cpp" -o "$OUT/blinky_pattern_lock"
 human="$(grep -l '"complete": true' "$EDM"/drums_human/*.drums.json | head -n1)"
 stem="$(basename "$human" .drums.json)"

@@ -53,6 +53,16 @@
 //  38  check_width: every resample is the run itself (no resampling)
 //  39  estimate_lag: the measured check's ambiguity isn't carried through
 //  40  check_width: a resample without a check is left out, not counted as unbounded
+// The run scorer (run_scoring.h, against tests/test_scoring.cpp):
+//  41  score_device_run: an implausible latency estimate corrects the onset scores (no 100 ms fallback)
+//  42  score_device_run: the PLP autocorrelation at the period's lag only (no +-10% search)
+//  43  sample_var: the population variance (no Bessel's correction) in the signal gaps
+//  44  octave_error: the reference's own tempo only (no half, double or triple time)
+//  45  consistency: a detection near a region but outside it counts as lone
+//  46  load_onset_labels: a human overlay's source_count isn't checked
+//  47  segment_onsets: a label at the segment's end is in it (t <= end)
+//  48  score_run: the drum labels windowed to the recording's end, not the segment's
+//  49  PySum: a plain sum, not Python's compensated one
 #define BS_PL_MUTANT_FIRST 17
 #define BS_PL_MUTANT_LAST 37
-#define BS_MUTANT_COUNT 40
+#define BS_MUTANT_COUNT 49

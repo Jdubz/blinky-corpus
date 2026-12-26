@@ -1,0 +1,464 @@
+{
+ "onsets": [
+  {
+   "time": 0.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 0.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 0.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 0.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 0.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 1.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 1.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 1.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 1.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 2.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 2.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 2.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 2.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 2.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 3.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 3.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 3.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 3.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 4.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 4.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 4.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 4.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 4.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 5.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 5.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 5.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 5.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 6.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 6.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 6.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 6.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 6.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 7.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 7.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 7.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 7.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 8.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 8.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 8.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 8.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 8.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 9.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 9.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 9.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 9.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 10.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 10.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 10.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 10.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 10.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 11.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 11.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 11.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 11.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 12.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 12.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 12.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 12.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 12.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 13.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 13.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 13.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 13.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 14.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 14.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 14.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 14.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 14.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 15.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 15.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 15.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 15.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 16.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 16.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 16.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 16.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 16.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 17.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 17.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 17.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 17.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 18.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 18.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 18.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 18.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 18.53,
+   "strength": 0.9,
+   "systems": 3
+  },
+  {
+   "time": 19.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 19.25,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 19.5,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 19.75,
+   "strength": 0.4,
+   "systems": 2
+  },
+  {
+   "time": 20.0,
+   "strength": 1.0,
+   "systems": 5
+  },
+  {
+   "time": 20.25,
+   "strength": 0.4,
+   "systems": 2
+  }
+ ]
+}
