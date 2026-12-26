@@ -9,8 +9,8 @@
 
 #define BS_MUTANT(n) (SCORE_MUTANT == (n))
 
-// The mutants, by number (cpp/check.sh runs 1..BS_MUTANT_COUNT; 1..BS_PL_MUTANT_FIRST - 1 against
-// tests/test_scoring.cpp, the rest against tests/test_pattern_lock.cpp):
+// The mutants, by number (cpp/check.sh runs 1..BS_MUTANT_COUNT: BS_PL_MUTANT_FIRST to
+// BS_PL_MUTANT_LAST against tests/test_pattern_lock.cpp, the rest against tests/test_scoring.cpp):
 //   1  match_count: a detection exactly tol from a label doesn't match (< instead of <=)
 //   2  score_drums: a detection on a minor hit counts as a false positive in drum_f
 //   3  drum_hits: a kick and a snare in unison stay two hits
@@ -49,5 +49,10 @@
 //  35  lock_windows, micro_f: precision dropped (2M / (2M + U_a))
 //  36  lock_windows: F_u scores the windows with no anchor
 //  37  relock: tau uncapped (infinite) when not locked
+// The lag check's pin (lag.h, against tests/test_scoring.cpp):
+//  38  check_width: every resample is the run itself (no resampling)
+//  39  estimate_lag: the measured check's ambiguity isn't carried through
+//  40  check_width: a resample without a check is left out, not counted as unbounded
 #define BS_PL_MUTANT_FIRST 17
-#define BS_MUTANT_COUNT 37
+#define BS_PL_MUTANT_LAST 37
+#define BS_MUTANT_COUNT 40

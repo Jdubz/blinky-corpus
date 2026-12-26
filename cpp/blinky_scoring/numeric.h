@@ -13,6 +13,7 @@
 // - np_mod: np.mod / Python's % on floats (the result takes the divisor's sign).
 // - np_rint: np.round(x) (half to even), Python's round() to an integer.
 // - mul: a product rounded to a double before the add that follows it (no FMA contraction).
+// - SplitMix64: the seeded generator for the scorer's random draws (not numpy's: see the class).
 //
 // Checked against numpy 2.2 bit for bit (tests/test_pattern_lock.cpp has the hand cases; the parity
 // harness the rest). Compile without -ffast-math.
@@ -22,6 +23,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -153,5 +155,36 @@ inline double np_median(std::vector<double> a) {
   if (n % 2) return a[n / 2];
   return (a[n / 2 - 1] + a[n / 2]) / 2.0;
 }
+
+// A seeded SplitMix64 (Steele, Lea & Flood 2014; the reference constants of Vigna's splitmix64.c):
+// the scorer's generator wherever it draws random numbers (the pattern lock's null, where the
+// Python draws from numpy's default_rng, and the lag check's bootstrap, lag.h).
+class SplitMix64 {
+ public:
+  explicit SplitMix64(std::uint64_t seed = 0) : s_(seed) {}
+  std::uint64_t next() {
+    std::uint64_t z = (s_ += 0x9e3779b97f4a7c15ULL);
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+    return z ^ (z >> 31);
+  }
+  // Uniform in [0, 1): the top 53 bits.
+  double uniform01() { return static_cast<double>(next() >> 11) * 0x1.0p-53; }
+  double uniform(double lo, double hi) { return lo + detail::mul(hi - lo, uniform01()); }
+  // Uniform integer in [lo, hi) (rejection: no modulo bias). hi > lo.
+  long long integers(long long lo, long long hi) {
+    if (hi <= lo) throw std::runtime_error("integers: high <= low");
+    const std::uint64_t range = static_cast<std::uint64_t>(hi - lo);
+    const std::uint64_t limit = std::numeric_limits<std::uint64_t>::max() -
+                                std::numeric_limits<std::uint64_t>::max() % range;
+    std::uint64_t x;
+    do x = next();
+    while (x >= limit);
+    return lo + static_cast<long long>(x % range);
+  }
+
+ private:
+  std::uint64_t s_;
+};
 
 }  // namespace blinky_scoring

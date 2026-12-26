@@ -1,7 +1,8 @@
 // blinky_score: score one run's detections against a corpus track's drum labels.
 //
 // Reads one JSON request on stdin and writes DrumScore.as_dict()'s JSON (the Python scorer's keys
-// and rounding) and a newline on stdout:
+// and rounding, plus lag.h's CPP_ONLY_LAG_KEYS: how tightly the music pins a measured lag's check)
+// and a newline on stdout:
 //
 //   {"corpus": "<dir with the tracks, e.g. corpus/edm>", "stem": "<track>",
 //    "detections": [[t_s, strength], ...],   the run's detections on the labels' clock
