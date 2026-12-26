@@ -198,9 +198,11 @@ inline double mcnemar_p(long long b, long long c) {
 namespace detail {
 
 // Size of the maximum one-to-one matching of two sorted lists within +-tol (greedy in time order
-// is optimal for equal windows on a line). Fills `matched_refs` (indices into ref) if given.
+// is optimal for equal windows on a line). Fills `matched_refs` (indices into ref) and
+// `matched_ests` (the index into est each of those was matched to, in the same order) if given.
 inline long long match_sorted(const std::vector<double>& est, const std::vector<double>& ref,
-                              double tol, std::vector<std::size_t>* matched_refs = nullptr) {
+                              double tol, std::vector<std::size_t>* matched_refs = nullptr,
+                              std::vector<std::size_t>* matched_ests = nullptr) {
   std::size_t j = 0;
   long long n = 0;
   for (std::size_t i = 0; i < ref.size(); ++i) {
@@ -210,6 +212,7 @@ inline long long match_sorted(const std::vector<double>& est, const std::vector<
                             : (j < est.size() && est[j] <= r + tol);
     if (hit) {
       ++n;
+      if (matched_ests) matched_ests->push_back(BS_MUTANT(53) ? j + 1 : j);
       ++j;
       if (matched_refs) matched_refs->push_back(i);
     } else if (BS_MUTANT(8) && j < est.size()) {
