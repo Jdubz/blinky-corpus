@@ -412,7 +412,7 @@ The next training songs are whole songs, and all 18 edm/ tracks now have a compl
 
 Pooled over hits: snares 0.774 → 0.816, kicks 0.895 → 0.925.
 
-- **Kicks now come from the teacher.** On 11 reviews it scored below ADTOF's kicks (0.939 against 0.950). With 18 it scores above: 6 tracks gain 0.04 or more (techno-minimal-emotion 0.709 → 0.919, techno-minimal-01 0.747 → 0.896), 10 lose up to 0.03, and amapiano loses 0.08. This was decided on the scores above, not on fresh songs.
+- **Kicks now come from the teacher.** On 11 reviews it scored below ADTOF's kicks (0.939 against 0.950). With 18 it scores above: 5 tracks gain 0.04 or more (techno-minimal-emotion 0.709 → 0.919, techno-minimal-01 0.747 → 0.896), 8 lose 0.03 or less, and amapiano loses 0.08. This was decided on the scores above, not on fresh songs.
 - **Fitted on whole songs, not 30 s clips.** Deciding whole songs with a teacher fitted on the clips scores lower (0.767 snare), and so does fitting on both (0.772).
 - **The 18 tracks can't test labels from this model:** it was fitted on them. The leave-one-track-out scores are the only fair ones; a fresh test needs newly reviewed songs.
 - **Still weak** (snare F under 0.65): techno-machine-drum 0.543, trance-infected-vibes 0.545, breakbeat-background 0.604, trance-party 0.604. Labels for songs like these need a person or a mask.
