@@ -11,7 +11,7 @@ Built because a label's random mistakes don't repeat, so the repeated part of a 
 3. **Sections.** The cycles are cut where the set of used positions changes, by the exact minimum of the same description length (Krichevsky-Trofimov code per position and section).
 4. **Rates.** In a section that is a pattern (at least 4 cycles, and its hits are described in fewer bits by their positions than placed freely), each position has a rate: the share of the cycles that hit it. There is no cut between "core" and the rest. (The first version called 75 % or more `core`; see the first result.)
 5. **Breaks.** A cycle that misses at least half of the rate due in it, or has at least max(2, half the rate due) more extras (rate under 0.25) than the section's usual cycle, and any section that is no pattern. A break followed by the same pattern is a return.
-6. **Clear or not.** A track has a clear pattern when its description with the cycle is shorter than without, and its patterns cover at least half of the time from the first hit to the last. Otherwise it is reported as unclear and must not be used.
+6. **Clear or not.** A track has a clear pattern when its description with the cycle is shorter than without, and its patterns cover at least half of the time from the first hit to the last, and a hit's repeat is likelier than not (mean rate at least 0.5; added after the second check's first run, see there). Otherwise it is reported as unclear and must not be used.
 
 **Hits from the sound** (`cpp/blinky_scoring/drum_onsets.h`): given a separated drum recording instead of labels, the hits are the rises of its spectrum (SuperFlux, Böck & Widmer 2013) in three ranges, low (30-150 Hz), mid (150-5000 Hz) and high (5-16 kHz), each a class of its own with a strength. No drum is named. The settings are the paper's or round numbers, fixed before any score.
 
@@ -55,3 +55,18 @@ Any change made because of this table has been fitted to these 18 tracks, so pas
 - **Reported, not deciding:** `extra`, the share of the audio pattern's rate with no human hit. The reviews label kicks and snares only, so they can't say whether an extra is a real repeat. This check therefore doesn't test for false repeats: that needs listening.
 
 The labels check without the cut (`compare edm`) is run beside it with the F of the rates. Its value was already known to be near 0.886 from the first result's follow-up, so it isn't a fresh test.
+
+## Second result, 2026-12-29: FAIL
+
+| run | median (needs 0.90) | tracks at 0.80 (needs 15) |
+|---|---|---|
+| labels, no cut | 0.886 | 14 |
+| audio, first run (1d95a98) | 0.897 | 13 |
+| audio, after a bug fix | 0.950 | 13 |
+
+- **The bug:** the "no pattern" description ignored each hit's class, so it was about 1.5 bits per hit too cheap with three ranges. `breakbeat-drive` came out unclear for that reason alone (0 -> 0.660). Its fix let random hits on a regular grid pass as clear, so the mean-rate gate was added; that gate changes no score here.
+- **Under 0.80:** `dubstep-edm-halftime` 0.459, `breakbeat-drive` 0.660, `techno-dub-groove` 0.712, `afrobeat-feelgood-groove` 0.719, `amapiano-vibez` 0.736.
+- **The main remaining cause: one cycle for all ranges.** Steady hi-hats repeat at a very short cycle and outvote the drums. On `dubstep-edm-halftime` the right 2.667 s cycle was tried and lost to 0.333 s (4.61 against 4.49 bits per hit); the mid range alone picks 2.667 s. The low range of `techno-dub-groove` alone also picks the reviewed cycle. `afrobeat-feelgood-groove` picks the short cycle in every range, so this doesn't explain that one.
+- **Extras:** about 47 % of the audio pattern's rate (median) has no kick or snare in the review. Not checked by ear.
+
+These tracks have now shaped three changes. A cycle per range is the obvious next one, but its deciding check should be on tracks that played no part in it.

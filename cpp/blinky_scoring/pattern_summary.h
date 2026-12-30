@@ -26,6 +26,7 @@ inline constexpr int SUM_MIN_CYCLES = 4;     // a shorter section is no pattern
 inline constexpr double SUM_RARE = 0.25;     // a hit at a rate below this is an extra, for the breaks
 inline constexpr double SUM_SAME = 0.7;      // two sections are one pattern: shared rate / all rate
 inline constexpr double SUM_CLEAR_SHARE = 0.5;
+inline constexpr double SUM_CLEAR_RATE = 0.5;
 
 struct SumHit {
   double t;
@@ -68,6 +69,7 @@ struct PatternSummary {
   double cycle = 0;
   double origin = 0;          // a cycle starts at origin + k * cycle
   double bits_per_hit = 0;    // saved against coding every hit on its own
+  double mean_rate = 0;       // over every hit: how likely its repeat is
   double covered = 0;         // share of the hits' span in sections with a pattern
   std::vector<SumPosition> positions;
   std::vector<SumSection> sections;
@@ -80,9 +82,15 @@ namespace detail {
 
 inline double log2_factorial(double n) { return std::lgamma(n + 1.0) / std::log(2.0); }
 
-// n events placed freely in `span` (their order carries nothing).
-inline double free_bits(double n, double span) {
-  return n * std::log2(std::max(2.0, span / SUM_DT)) - log2_factorial(n);
+// n[c] hits of each class placed freely in `span` (their order carries nothing; their class does).
+inline double free_bits(const std::vector<double>& n, double span) {
+  double bits = 0, all = 0;
+  const double each = std::log2(std::max(2.0, span / SUM_DT));
+  for (double c : n) {
+    bits += c * each - log2_factorial(c);
+    all += c;
+  }
+  return BS_MUTANT(61) ? all * each - log2_factorial(all) : bits;
 }
 
 // The Krichevsky-Trofimov code of `n` cells with `k` ones, from a table.
@@ -222,7 +230,8 @@ inline Fold fold_hits(const std::vector<SumHit>& h, double P) {
   f.n_cycles = static_cast<int>(std::floor((t1 - f.origin) / P)) + 2 - f.k0;
   const std::size_t np = f.pos.size(), nk = static_cast<std::size_t>(f.n_cycles);
   std::vector<std::vector<char>> used(np, std::vector<char>(nk, 0));
-  double off = 0, on = 0;
+  std::vector<double> off(static_cast<std::size_t>(n_cls), 0.0);
+  double on = 0;
   for (const auto& x : h) {
     int at = -1, cyc = -1;
     double dist = SUM_TOL + 1e-9;
@@ -241,7 +250,7 @@ inline Fold fold_hits(const std::vector<SumHit>& h, double P) {
       used[static_cast<std::size_t>(at)][static_cast<std::size_t>(cyc)] = 1;
       on += 1;
     } else {
-      off += 1;
+      off[static_cast<std::size_t>(x.cls)] += 1;
     }
     f.hit_pos.push_back(at);
     f.hit_cycle.push_back(cyc);
@@ -302,7 +311,12 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
   out.cycle = f.cycle;
   out.origin = f.origin + f.k0 * f.cycle;
   out.positions = f.pos;
-  out.bits_per_hit = (detail::free_bits(n, span) - f.bits) / n;
+  std::vector<double> per_class;
+  for (const auto& x : hits) {
+    per_class.resize(std::max(per_class.size(), static_cast<std::size_t>(x.cls) + 1), 0.0);
+    per_class[static_cast<std::size_t>(x.cls)] += 1;
+  }
+  out.bits_per_hit = (detail::free_bits(per_class, span) - f.bits) / n;
 
   const std::size_t np = f.pos.size();
   for (std::size_t p = 0; p < np; ++p) {
@@ -329,18 +343,20 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
     sec.last = (s + 1 < f.cuts.size() ? f.cuts[s + 1] : f.n_cycles) - 1;
     sec.start = std::max(t0, cycle_time(sec.first));
     sec.end = std::min(hits.back().t, cycle_time(sec.last + 1));
-    int full = 0, on = 0;
-    double bits = 0;
+    int full = 0;
+    double bits = 0, on = 0;
+    std::vector<double> placed(per_class.size(), 0.0);
     for (std::size_t p = 0; p < np; ++p) {
       const auto a = static_cast<std::size_t>(sec.first), b = static_cast<std::size_t>(sec.last) + 1;
       const int c = f.cells[p][b] - f.cells[p][a], k = f.ones[p][b] - f.ones[p][a];
       full = std::max(full, c);
       on += k;
+      placed[static_cast<std::size_t>(f.pos[p].cls)] += k;
       bits += kt.bits(k, c);
       sec.rate.push_back(c ? static_cast<double>(k) / c : 0.0);
     }
     // A pattern if its cells cost less than its hits placed freely (where in the tolerance aside).
-    const double free = detail::free_bits(on, std::max(SUM_DT, sec.end - sec.start)) - on * std::log2(2 * SUM_TOL / SUM_DT);
+    const double free = detail::free_bits(placed, std::max(SUM_DT, sec.end - sec.start)) - on * std::log2(2 * SUM_TOL / SUM_DT);
     if (full >= SUM_MIN_CYCLES && on > 0 && bits < free) {
       for (std::size_t q = 0; q < patterns.size() && sec.pattern < 0; ++q) {
         double both = 0, any = 0;
@@ -376,6 +392,7 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
     const auto k = static_cast<std::size_t>(cycle_of[i]);
     const SumSection& sec = out.sections[static_cast<std::size_t>(section_of[k])];
     if (f.hit_pos[i] >= 0 && sec.pattern >= 0) out.hits[i].rate = sec.rate[static_cast<std::size_t>(f.hit_pos[i])];
+    out.mean_rate += out.hits[i].rate / n;
     if (out.hits[i].rate < SUM_RARE) ++extras[k];
   }
   std::vector<char> broken(static_cast<std::size_t>(f.n_cycles), 0);
@@ -444,7 +461,9 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
     }
     k = e;
   }
-  out.clear = (out.bits_per_hit > 0 || BS_MUTANT(57)) && out.covered >= SUM_CLEAR_SHARE;
+  // Random hits on a regular grid save bits too (the grid's), but their repeats are unlikely.
+  out.clear = out.bits_per_hit > 0 && out.covered >= SUM_CLEAR_SHARE &&
+              (out.mean_rate >= SUM_CLEAR_RATE || BS_MUTANT(57));
   return out;
 }
 
@@ -456,6 +475,7 @@ inline json::Value summary_json(const PatternSummary& s) {
   out.set("cycle_s", Value::number(json::py_round(s.cycle, 6)));
   out.set("origin_s", num(s.origin));
   out.set("bits_per_hit", num(s.bits_per_hit));
+  out.set("mean_rate", num(s.mean_rate));
   out.set("covered", num(s.covered));
   std::vector<Value> pos, sec, brk, hit;
   for (const auto& p : s.positions) pos.push_back(Value::array({num(p.phase), Value::integer(p.cls), num(p.strength)}));

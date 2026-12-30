@@ -162,6 +162,28 @@ void test_long_track_and_order() {
   CHECK(bs::json::dump(bs::summary_json(r)) == bs::json::dump(bs::summary_json(s)));
 }
 
+// The hits' classes cost bits with or without a pattern: three classes on one cycle save at least what
+// each saves alone.
+void test_classes_are_paid_for_on_both_sides() {
+  std::mt19937 g(10);
+  std::uniform_real_distribution<double> u(0, 1);
+  Hits all;
+  double alone = 0;
+  for (int c = 0; c < 3; ++c) {
+    Hits h;
+    for (int k = 0; k < 50; ++k)
+      for (int i = 0; i < 4; ++i)
+        if (u(g) < 0.85) h.push_back({k * 2.0 + i * 0.5 + (i == c ? 0.125 : 0.0) + 0.01 * u(g), c});
+    const auto s = bs::summarize_pattern(h);
+    CHECK_NEAR(s.cycle, 2.0, 0.001);
+    alone += s.bits_per_hit * static_cast<double>(h.size());
+    all.insert(all.end(), h.begin(), h.end());
+  }
+  const auto s = bs::summarize_pattern(all);
+  CHECK_NEAR(s.cycle, 2.0, 0.001);
+  CHECK(s.bits_per_hit * static_cast<double>(all.size()) >= alone);
+}
+
 // Low thumps and high noise bursts at known times, over faint noise.
 void test_drum_onsets() {
   std::mt19937 g(9);
@@ -263,6 +285,7 @@ int main(int argc, char** argv) {
   test_new_pattern_is_not_a_fill();
   test_random_is_unclear();
   test_long_track_and_order();
+  test_classes_are_paid_for_on_both_sides();
   test_drum_onsets();
   test_wav();
   if (argc > 1) test_corpus(argv[1]);
