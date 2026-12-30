@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and test the C++ scorer (CI: tests.yml "C++ scorer"; also runs by hand, g++ only):
-#   1. the tests (tests/test_scoring.cpp, tests/test_pattern_lock.cpp) at -O0, -O2,
+#   1. the tests (test_scoring, test_pattern_lock and test_pattern_summary in tests/) at -O0, -O2,
 #      -O2 -ffp-contract=fast (FMA contraction must not change a result), and
 #      -fsanitize=undefined,address, each also loading every edm/ track's labels (and scoring every
 #      complete review's pattern lock truth)

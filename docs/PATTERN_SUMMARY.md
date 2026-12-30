@@ -22,3 +22,23 @@ A track whose tempo drifts doesn't fold on one cycle, so it comes out unclear.
 - **Pass:** the median F over the 18 tracks is at least 0.90, and at least 15 tracks reach 0.80.
 - A track where only one side finds a pattern scores 0. One where neither does is left out and named.
 - Reported beside it, not deciding: precision and recall (an extra machine core may be a real repeat nobody labelled a drum), the F of the raw labels, and the chance level (the machine's times moved by 20 even steps of a cycle).
+
+## Result, 2026-12-29: FAIL
+
+Median F 0.885 (needs 0.90; raw labels 0.903, chance 0.231), 11 of 18 tracks at 0.80 (needs 15). The rule stands. Machine-label summaries are not yet good enough to train on.
+
+- **The cycle agrees everywhere:** the same cycle, or an exact multiple or fraction of it, on all 18.
+- **Where the core differs** (exploratory, computed after the result; shares of all core times):
+
+| | share |
+|---|---|
+| human core, machine rate 40-75 % (found, but on the other side of the 75 % cut) | 8.3 % |
+| human core, machine rate below 40 % (lost) | 4.4 % |
+| machine core, human rate 40-75 % | 2.9 % |
+| machine core, human rate below 40 % (extra) | 10.4 % |
+
+- **The cut** costs most on `afrobeat-feelgood-groove`, `techno-dub-groove` and `dnb-liquid-jungle`: the same positions, hit a little less often in the machine's labels. The rates carry this; the three-way role throws it away.
+- **Repeated label mistakes** cost most on `techno-minimal-01`, `breakbeat-background`, `techno-machine-drum`, `dnb-energetic-breakbeat` and `amapiano-vibez`: the machine labels a sound as a snare in every cycle where the review has none. Whether those are real repeats of another sound or nothing at all has not been checked by ear.
+- `reggaeton-fuego-lento` scores 0 because the machine side covers 42 % of the track, under the 50 % for a clear pattern.
+
+Any change made because of this table has been fitted to these 18 tracks, so passing on them afterwards is weaker evidence than a first pass would have been.

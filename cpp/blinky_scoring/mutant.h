@@ -10,7 +10,8 @@
 #define BS_MUTANT(n) (SCORE_MUTANT == (n))
 
 // The mutants, by number (cpp/check.sh runs 1..BS_MUTANT_COUNT: BS_PL_MUTANT_FIRST to
-// BS_PL_MUTANT_LAST against tests/test_pattern_lock.cpp, the rest against tests/test_scoring.cpp):
+// BS_PL_MUTANT_LAST against tests/test_pattern_lock.cpp, BS_SUM_MUTANT_FIRST to _LAST against
+// tests/test_pattern_summary.cpp, the rest against tests/test_scoring.cpp):
 //   1  match_count: a detection exactly tol from a label doesn't match (< instead of <=)
 //   2  score_drums: a detection on a minor hit counts as a false positive in drum_f
 //   3  drum_hits: a kick and a snare in unison stay two hits
