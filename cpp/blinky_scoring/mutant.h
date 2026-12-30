@@ -10,7 +10,8 @@
 #define BS_MUTANT(n) (SCORE_MUTANT == (n))
 
 // The mutants, by number (cpp/check.sh runs 1..BS_MUTANT_COUNT: BS_PL_MUTANT_FIRST to
-// BS_PL_MUTANT_LAST against tests/test_pattern_lock.cpp, the rest against tests/test_scoring.cpp):
+// BS_PL_MUTANT_LAST against tests/test_pattern_lock.cpp, BS_SUM_MUTANT_FIRST to _LAST against
+// tests/test_pattern_summary.cpp, the rest against tests/test_scoring.cpp):
 //   1  match_count: a detection exactly tol from a label doesn't match (< instead of <=)
 //   2  score_drums: a detection on a minor hit counts as a false positive in drum_f
 //   3  drum_hits: a kick and a snare in unison stay two hits
@@ -68,6 +69,17 @@
 //  51  drum_pick_truth: the lag added to the detections instead of removed
 //  52  drum_pick_truth: no detection is ever on a minor hit (left over means false)
 //  53  match_sorted: matched_ests names the detection after the matched one
+// The pattern summary (pattern_summary.h, against tests/test_pattern_summary.cpp):
+//  54  KtTable: no parameter cost, so longer cycles are free
+//  55  summarize_pattern: every expected hit is certain (its rate dropped)
+//  56  summarize_pattern: breaks aren't reported
+//  57  summarize_pattern: random hits on a regular grid count as a clear pattern
+//  58  refine_cycle: the cycle isn't refined over long spans
+//  59  drum_onsets: a silent range's noise counts as hits
+//  60  drum_onsets: any local peak is a hit
+//  61  free_bits: the hits' classes are free without a pattern
 #define BS_PL_MUTANT_FIRST 17
 #define BS_PL_MUTANT_LAST 37
-#define BS_MUTANT_COUNT 53
+#define BS_SUM_MUTANT_FIRST 54
+#define BS_SUM_MUTANT_LAST 61
+#define BS_MUTANT_COUNT 61

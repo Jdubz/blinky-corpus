@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build and test the C++ scorer (CI: tests.yml "C++ scorer"; also runs by hand, g++ only):
-#   1. the tests (tests/test_scoring.cpp, tests/test_pattern_lock.cpp) at -O0, -O2,
+#   1. the tests (test_scoring, test_pattern_lock and test_pattern_summary in tests/) at -O0, -O2,
 #      -O2 -ffp-contract=fast (FMA contraction must not change a result), and
 #      -fsanitize=undefined,address, each also loading every edm/ track's labels (and scoring every
 #      complete review's pattern lock truth)
@@ -23,7 +23,7 @@ fi
 
 echo "== tests"
 for variant in "-O0" "-O2" "-O2 -ffp-contract=fast" "-O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all"; do
-    for t in test_scoring test_pattern_lock; do
+    for t in test_scoring test_pattern_lock test_pattern_summary; do
         # shellcheck disable=SC2086  # the variant is a list of flags
         "$CXX" "${FLAGS[@]}" $variant "$HERE/tests/$t.cpp" -o "$OUT/$t"
         echo "-- $t $variant"
@@ -35,13 +35,18 @@ echo "== mutants (each must fail the tests)"
 n="$(sed -n 's/^#define BS_MUTANT_COUNT \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
 first_pl="$(sed -n 's/^#define BS_PL_MUTANT_FIRST \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
 last_pl="$(sed -n 's/^#define BS_PL_MUTANT_LAST \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
-[ -n "$n" ] && [ -n "$first_pl" ] && [ -n "$last_pl" ] ||
-    { echo "no BS_MUTANT_COUNT, BS_PL_MUTANT_FIRST or BS_PL_MUTANT_LAST in mutant.h" >&2; exit 1; }
+first_sum="$(sed -n 's/^#define BS_SUM_MUTANT_FIRST \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
+last_sum="$(sed -n 's/^#define BS_SUM_MUTANT_LAST \([0-9]*\)$/\1/p' "$HERE/blinky_scoring/mutant.h")"
+[ -n "$n" ] && [ -n "$first_pl" ] && [ -n "$last_pl" ] && [ -n "$first_sum" ] && [ -n "$last_sum" ] ||
+    { echo "a mutant range is missing from mutant.h" >&2; exit 1; }
 survived=0
 for i in $(seq 1 "$n"); do
     t=test_scoring opt=-O0
     if [ "$i" -ge "$first_pl" ] && [ "$i" -le "$last_pl" ]; then
         t=test_pattern_lock opt=-O2  # its exact-null enumerations want -O2
+    fi
+    if [ "$i" -ge "$first_sum" ] && [ "$i" -le "$last_sum" ]; then
+        t=test_pattern_summary opt=-O2
     fi
     "$CXX" "${FLAGS[@]}" "$opt" -DSCORE_MUTANT="$i" "$HERE/tests/$t.cpp" -o "$OUT/mutant"
     if "$OUT/mutant" >"$OUT/mutant.log" 2>&1; then
@@ -93,6 +98,16 @@ esac
 if echo '{"corpus": "/nonexistent", "stem": "x", "track_s": 1, "cycles": [], "t_from": 0, "end": 1}' \
     | "$OUT/blinky_pattern_lock" 2>/dev/null; then
     echo "the pattern lock CLI accepted a missing track" >&2
+    exit 1
+fi
+"$CXX" "${FLAGS[@]}" -O2 "$HERE/tools/blinky_pattern_summary.cpp" -o "$OUT/blinky_pattern_summary"
+out="$("$OUT/blinky_pattern_summary" summarize "$EDM/drums_adtof_stem/$stem.kick_weighted.json")"
+case "$out" in
+'{"track": "'"$stem"'", "clear": '*) ;;
+*) echo "unexpected pattern summary CLI output" >&2; exit 1 ;;
+esac
+if "$OUT/blinky_pattern_summary" summarize /nonexistent.json 2>/dev/null; then
+    echo "the pattern summary CLI accepted a missing file" >&2
     exit 1
 fi
 echo "C++ scorer: all checks passed"
