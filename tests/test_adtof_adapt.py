@@ -55,22 +55,25 @@ def _clip(stem: str, o: float) -> np.ndarray:
     return act[int(o * R.FPS):int((o + 30) * R.FPS)]
 
 
-def test_label_uses_the_teacher_where_the_gate_fails_and_v2_where_it_passes() -> None:
-    y = np.zeros(30 * A.SR, np.float32)  # silent audio: the decision still follows the method
-    model = A.load_model()
-    ungated = _clip("dubstep-edm-halftime", 0.0)  # its clips fail the gate (scripts/adtof_adapt.py)
-    out = A.label(ungated, y, None, model)
-    assert out["method"] == "teacher" and not out["gated"]
-    tr = A.segment(ungated, y, None)
-    assert np.allclose(out["labels"]["snare"], np.sort(A.teacher(tr, model)["snare"]))
-    assert np.allclose(out["labels"]["kick"], R.stock(ungated)[R.KICK])  # kicks: ADTOF's
-    assert all(c["rule"] == "teacher" for c in out["changes"])
-
-    gated = _clip("dnb-liquid-jungle", 0.0)  # every clip passes the gate
-    out = A.label(gated, y, None, model)
-    ref = R.refine(gated)
-    assert out["method"] == "v2"
-    assert np.allclose(out["labels"]["snare"], ref["labels"]["snare"])
+def test_label_takes_kicks_from_the_teacher_and_snares_by_the_gate() -> None:
+    model, methods = A.load_model(), set()
+    for stem in ("dubstep-edm-halftime", "dnb-liquid-jungle"):  # the first fails the gate, the second passes
+        act = np.load(EDM / "drums_adtof_act" / f"{stem}.npz")["act"]
+        y = np.zeros(int(len(act) / R.FPS * A.SR), np.float32)  # silent: the decision still follows the method
+        out, ref = A.label(act, y, None, model), R.refine(act)
+        te = A.teacher(A.segment(act, y, None), model)
+        assert np.allclose(out["labels"]["kick"], np.sort(te["kick"]))
+        snare = ref["labels"]["snare"] if ref["gated"] else np.sort(te["snare"])
+        assert out["method"] == ("v2" if ref["gated"] else "teacher")
+        assert np.allclose(out["labels"]["snare"], snare)
+        # The recorded changes turn ADTOF's hits into the labels.
+        for cls, i in (("kick", R.KICK), ("snare", R.SNARE)):
+            ch = [c for c in out["changes"] if c["type"] == cls]
+            n = {k: sum(c["change"] == k for c in ch) for k in ("added", "removed")}
+            if cls == "kick" or out["method"] == "teacher":
+                assert len(R.stock(act)[i]) + n["added"] - n["removed"] == len(out["labels"][cls])
+        methods.add(out["method"])
+    assert methods == {"v2", "teacher"}
 
 
 def test_label_keeps_adtof_without_a_grid() -> None:
@@ -84,13 +87,13 @@ def test_label_keeps_adtof_without_a_grid() -> None:
 def test_each_track_is_decided_by_a_teacher_that_never_saw_it() -> None:
     import adtof_adapt as S
 
-    allc = {t: [{"track": t, "seg": {"id": f"{t}{i}"}, "human": {"t": t}} for i in range(2)] for t in "abc"}
+    songs = {t: {"track": t, "seg": {"id": t}, "human": {"t": t}} for t in "abc"}
     seen: list[tuple[str, set[str]]] = []
 
     def fake_train(segs, humans):
         return {h["t"] for h in humans}
 
-    for track, fitted_on in S.loto(allc, fake_train):
+    for track, fitted_on in S.loto(songs, fake_train):
         seen.append((track, fitted_on))
     assert seen == [("a", {"b", "c"}), ("b", {"a", "c"}), ("c", {"a", "b"})]
 

@@ -398,6 +398,26 @@ blinky_time#555 switched `adtof_corpus_job.py` to `adtof_adapt.label()` and rela
 
 **The unreadable stems were the build host's memory, not the disk (fixed 2026-12-02).** The artifact store's own CRC-32C failed on 10 chunks, all `datasets/blinky-stems/` files; the SSD's health counters were clean. A later read found a chunk whose on-disk bytes were right while the copy cached in RAM had two single-bit flips: the host's memory fault (its memory clock is set above rating, non-ECC) corrupts data in memory. 12 stems were restored from the NAS archive, each matching the store's `MANIFEST.json` sha256 at the archive and again read back through the store. The store checks every chunk's CRC when it serves it, which is why staging failed loudly instead of passing on corrupt stems. Until the memory clock is fixed, new flips can appear.
 
+## Whole songs, eighteen reviews (2026-12-29)
+
+The next training songs are whole songs, and all 18 edm/ tracks now have a complete review. The model was refitted on all 18, each decided as a whole, and scored leave-one-track-out (`python scripts/adtof_adapt.py`):
+
+| mean over the 18 tracks | snare F | kick F |
+|---|---|---|
+| ADTOF as is | 0.707 | 0.919 |
+| V2 | 0.739 | = ADTOF |
+| teacher | 0.774 | **0.941** |
+| **V2 where the song passes the gate, the teacher elsewhere** | **0.780** | |
+| the same, no drum stem | 0.768 | 0.940 |
+
+Pooled over hits: snares 0.774 → 0.816, kicks 0.895 → 0.925.
+
+- **Kicks now come from the teacher.** On 11 reviews it scored below ADTOF's kicks (0.939 against 0.950). With 18 it scores above: 5 tracks gain 0.04 or more (techno-minimal-emotion 0.709 → 0.919, techno-minimal-01 0.747 → 0.896), 8 lose 0.03 or less, and amapiano loses 0.08. This was decided on the scores above, not on fresh songs.
+- **Fitted on whole songs, not 30 s clips.** Deciding whole songs with a teacher fitted on the clips scores lower (0.767 snare), and so does fitting on both (0.772).
+- **The 18 tracks can't test labels from this model:** it was fitted on them. The leave-one-track-out scores are the only fair ones; a fresh test needs newly reviewed songs.
+- **Still weak** (snare F under 0.65): techno-machine-drum 0.543, trance-infected-vibes 0.545, breakbeat-background 0.604, trance-party 0.604. Labels for songs like these need a person or a mask.
+- The labels already made for the 30 s clips (generator v3) used the earlier model. They stand until those clips are relabelled.
+
 ## A bass-band kick source: measured, not built (2026-12-02)
 
 amapiano-vibez's note ("the bassline at times was very percussive and used as a kick") asked for a second kick source where ADTOF has no peak. Onsets in the mix's 30–150 Hz band (log-energy flux, 10 ms frames, peaks above k standard deviations of the local excess):
