@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Features for scripts/drum_suspect.py, run on the Spark as a gpu_task (CPU librosa is enough).
 
-Inputs (env): SPARK_INPUT_STEMS (htdemucs drum stems, <jobid>/drums.wav), SPARK_INPUT_MIXA/B (tars
-of the edm mp3s); tracks.json beside this file maps each track to its stem and mix.
+Inputs (env): one audio and one stem input per track, each holding one file. tracks.json beside this
+file names them: {track: {"mix": "audio_3", "stem": "stems_3"}} for SPARK_INPUT_AUDIO_3 and _STEMS_3.
 Per track, into SPARK_OUTPUT_FEATS/<track>.npz:
   centroid_mix, rolloff_mix, centroid_drums, rolloff_drums  spectral centroid / 85% rolloff (Hz), 10 ms hop
   rms_mix, rms_drums                                         RMS, 10 ms hop
@@ -13,7 +13,7 @@ Per track, into SPARK_OUTPUT_FEATS/<track>.npz:
   os_hop_s                       that hop in seconds
   tempo_librosa, beats_librosa   librosa.feature.tempo / beat_track (Ellis 2007) on the drum stem
 """
-import json, os, sys, tarfile, signal
+import json, os, sys, signal
 from pathlib import Path
 import numpy as np
 
@@ -42,22 +42,23 @@ def band_os(y, lo, hi, h):
     return os_.astype(np.float16)
 
 
+def the_file(name):
+    """The one file of a staged input."""
+    (f,) = (p for p in Path(os.environ[f"SPARK_INPUT_{name.upper()}"]).rglob("*") if p.is_file())
+    return f
+
+
 def main():
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(42))
     import librosa, soundfile as sf
     tracks = json.loads((HERE / "tracks.json").read_text())
     out = Path(os.environ["SPARK_OUTPUT_FEATS"])
-    work = Path(os.environ.get("SPARK_CHECKPOINT_DIR", "/work/ck")) / "mix"
-    work.mkdir(parents=True, exist_ok=True)
-    for t in ("mixA", "mixB"):
-        src = next(Path(os.environ[f"SPARK_INPUT_{t.upper()}"]).rglob(f"{t}.tar"))
-        with tarfile.open(src) as tf:
-            tf.extractall(work, filter="data")
-    stems = Path(os.environ["SPARK_INPUT_STEMS"])
     n = len(tracks)
     for i, (name, t) in enumerate(sorted(tracks.items()), 1):
-        mix, _ = librosa.load(str(work / t["mix"]), sr=SR, mono=True)
-        d, sr = sf.read(str(stems / t["stem"]), always_2d=True, dtype="float32")
+        mix, _ = librosa.load(str(the_file(t["mix"])), sr=SR, mono=True)
+        d, sr = sf.read(str(the_file(t["stem"])), always_2d=True, dtype="float32")
+        if sr != SR:
+            raise SystemExit(f"{name}: its stem is at {sr} Hz, not {SR}")
         drums = d.mean(1)
         feats = {}
         for tag, y in (("mix", mix), ("drums", drums)):

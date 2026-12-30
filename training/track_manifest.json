@@ -1,0 +1,213 @@
+{
+ "_comment": "Songs for the training data, not validation: edm/ is the only validation set. The audio isn't here; audio_sha256 is what identifies it.",
+ "fma-026855": {
+  "artist": "I, Cactus",
+  "audio_sha256": "9e4b0bc84716991f9d8c3157f58c8948e6fb45ccb05e202daf60e878073c2e6f",
+  "duration": 194.9,
+  "license": "Attribution-Noncommercial-Share Alike 3.0 United States",
+  "source": "fma",
+  "style": "house",
+  "title": "bamboo cactus"
+ },
+ "fma-029037": {
+  "artist": "Digi G'Alessio",
+  "audio_sha256": "70e516b45a7dbf453bb979ab3713d9b95606ae36cb75de66b2755211bf2a79c8",
+  "duration": 186.73,
+  "license": "Attribution-NonCommercial-NoDerivatives (aka Music Sharing) 3.0 International",
+  "source": "fma",
+  "style": "breakbeat",
+  "title": "raw instrumental pt.1"
+ },
+ "fma-029039": {
+  "artist": "Digi G'Alessio",
+  "audio_sha256": "2232a9897ecc421a3c545cc5e8f89ca28ae00df70b20e39f1e3e5af19bb3736d",
+  "duration": 135.61,
+  "license": "Attribution-NonCommercial-NoDerivatives (aka Music Sharing) 3.0 International",
+  "source": "fma",
+  "style": "breakbeat",
+  "title": "malva (instrumental)"
+ },
+ "fma-031569": {
+  "artist": "Nameless Dancers",
+  "audio_sha256": "736e1d21ca6702e467add9b05f14c8049f95ff19695224f24ddb6ad3a2c6eff2",
+  "duration": 217.7,
+  "license": "Attribution-NonCommercial-ShareAlike 3.0 International",
+  "source": "fma",
+  "style": "house",
+  "title": "Warm Evening"
+ },
+ "fma-041079": {
+  "artist": "Izmar",
+  "audio_sha256": "57f43b94cd2754f2806b444249229fbd8f8745c3e16f04e5cb72d38d110fbc60",
+  "duration": 571.01,
+  "license": "Attribution-NonCommercial-NoDerivatives (aka Music Sharing) 3.0 International",
+  "source": "fma",
+  "style": "dubstep",
+  "title": "Unity"
+ },
+ "fma-071697": {
+  "artist": "Daizy",
+  "audio_sha256": "ecd0a301815d4b2c78a69bac7224cfadf0d55531d0197f277fa5be72914e670f",
+  "duration": 251.28,
+  "license": "Attribution-NonCommercial-ShareAlike 3.0 International",
+  "source": "fma",
+  "style": "house",
+  "title": "Grandma"
+ },
+ "fma-082321": {
+  "artist": "Egg Nebula",
+  "audio_sha256": "5fa2e7b3b4464a6d18fdd75877357fa2f7d2caaea5bf856cd4716b98d05dbd5c",
+  "duration": 270.22,
+  "license": "Attribution-NonCommercial-NoDerivatives (aka Music Sharing) 3.0 International",
+  "source": "fma",
+  "style": "dnb",
+  "title": "Cannelle Chinoise"
+ },
+ "fma-107910": {
+  "artist": "Project 5am",
+  "audio_sha256": "ac83fc87aeeb25f228fcb5e1fa837ef5aa4eb4a9693cee7d2f832e60f6487b7c",
+  "duration": 447.17,
+  "license": "Attribution-NonCommercial-ShareAlike",
+  "source": "fma",
+  "style": "house",
+  "title": "Yves"
+ },
+ "fma-112934": {
+  "artist": "Richard Jonas",
+  "audio_sha256": "cbb8f143d8bf3376fb723b72b6e1c6776ef699ef25e8e334938b4b0c1c10e2a3",
+  "duration": 176.75,
+  "license": "Attribution-NonCommercial-ShareAlike 3.0 International",
+  "source": "fma",
+  "style": "dnb",
+  "title": "beat7894980432"
+ },
+ "fma-115723": {
+  "artist": "Martin R.",
+  "audio_sha256": "ad791564538c4359625723c8e04733abb5c476d1aa49e8ca4b08a9b869727032",
+  "duration": 282.68,
+  "license": "Attribution-Noncommercial-Share Alike 3.0 United States",
+  "source": "fma",
+  "style": "dubstep",
+  "title": "Acidamine"
+ },
+ "fma-120465": {
+  "artist": "SPCZ",
+  "audio_sha256": "54e2605eff972946712d05bbb355bf2e8a11cd4770f26b35bb9bf207af6a1548",
+  "duration": 284.0,
+  "license": "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0",
+  "source": "fma",
+  "style": "dubstep",
+  "title": "Equal Slide"
+ },
+ "fma-120794": {
+  "artist": "-ono-",
+  "audio_sha256": "d6e79caca1975d049758300f963996d48c1f51123f37c67c485f3810ab1b4e42",
+  "duration": 228.86,
+  "license": "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0",
+  "source": "fma",
+  "style": "techno",
+  "title": "Scan_rmx"
+ },
+ "fma-124918": {
+  "artist": "Six Umbrellas",
+  "audio_sha256": "e842c4c96cf54aa1f3f52f86b4bc128d4939ddd1aa26bc66c476168b3b46a519",
+  "duration": 288.32,
+  "license": "Attribution-ShareAlike",
+  "source": "fma",
+  "style": "breakbeat",
+  "title": "She Does Her Best (feat. Small Colin)"
+ },
+ "fma-133007": {
+  "artist": "SPCZ",
+  "audio_sha256": "7a10d4982d712e796b97dbcb76d5f590afc4f1ebb9e223768ad81861e739d161",
+  "duration": 280.88,
+  "license": "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0",
+  "source": "fma",
+  "style": "dubstep",
+  "title": "Reduce"
+ },
+ "fma-141875": {
+  "artist": "Remain",
+  "audio_sha256": "01664dfd1e9eb47506856d5e205edda79f89053b0a93f9982fb1508239341cad",
+  "duration": 216.01,
+  "license": "Attribution",
+  "source": "fma",
+  "style": "techno",
+  "title": "Acoustic Unleashed"
+ },
+ "fma-148349": {
+  "artist": "Richard Jonas",
+  "audio_sha256": "aa6e1e907b82406d12b763e26e6d1229bf2ef107a39e9d494fa6a233d0868d13",
+  "duration": 189.23,
+  "license": "Attribution-NonCommercial-ShareAlike 3.0 International",
+  "source": "fma",
+  "style": "dnb",
+  "title": "snelheid 124 (edit)"
+ },
+ "fma-150981": {
+  "artist": "Ninja16",
+  "audio_sha256": "d72ba68ee4665e70771c7732e1255a75be00aef890c53d662b388a2c83921630",
+  "duration": 332.94,
+  "license": "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0",
+  "source": "fma",
+  "style": "techno",
+  "title": "Violence"
+ },
+ "fma-151287": {
+  "artist": "Skyzo Maniak",
+  "audio_sha256": "432c0dcb3652e9c23ac452451d3d4b81450322daaac4c13da7019d22a66faa4f",
+  "duration": 282.94,
+  "license": "Attribution-Noncommercial-Share Alike 3.0 United States",
+  "source": "fma",
+  "style": "dnb",
+  "title": "Family Meal"
+ },
+ "jamendo-1081705": {
+  "artist": "Offenbach Project",
+  "audio_sha256": "549cfe094928198143ca4d9115f0402d836df0ea9868241af56097a965b4db7a",
+  "duration": 252.0,
+  "source": "jamendo",
+  "style": "trance",
+  "title": "forever"
+ },
+ "jamendo-1125100": {
+  "artist": "Dj-Nen",
+  "audio_sha256": "2013c85db3c7b1788d4976db3134b3573cbe734282a088d285465127ffca614b",
+  "duration": 215.19,
+  "source": "jamendo",
+  "style": "trance",
+  "title": "insanity"
+ },
+ "jamendo-1147704": {
+  "artist": "Zeropage",
+  "audio_sha256": "437449f3ecc4df3a6647bb5b5605b3735056a2300defa376cb4303d7da6710aa",
+  "duration": 207.88,
+  "source": "jamendo",
+  "style": "techno",
+  "title": "Hold On To Dreams (Filter Dance Mix)"
+ },
+ "jamendo-1153407": {
+  "artist": "Atomic cat",
+  "audio_sha256": "7aff07a96ebf3624ad8945fb9f2d30a0cb97fa99890e9fab0b8d7ea4c0533c65",
+  "duration": 221.15,
+  "source": "jamendo",
+  "style": "trance",
+  "title": "back to childhood"
+ },
+ "jamendo-294403": {
+  "artist": "Hozonie",
+  "audio_sha256": "39ea48e923156cf7873686a3cacf21f3452ab438b77d84c69799ac27e41c669f",
+  "duration": 340.82,
+  "source": "jamendo",
+  "style": "trance",
+  "title": "shamann"
+ },
+ "jamendo-614902": {
+  "artist": "Indigo78",
+  "audio_sha256": "cc9f41c325d3d7bac2f777089f60c1b2894a770e6fc823df9888aefad377a04e",
+  "duration": 359.61,
+  "source": "jamendo",
+  "style": "breakbeat",
+  "title": "Untitled Pulse"
+ }
+}
