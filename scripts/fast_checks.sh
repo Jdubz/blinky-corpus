@@ -46,7 +46,7 @@ if [ -n "$EXISTING" ]; then
 fi
 
 # Human label files (CI: Scoring tests, "Human label files"), against the push's base.
-if [ -n "$BASE" ] && printf '%s\n' "$FILES" | grep -q '^edm/drums_human/'; then
+if [ -n "$BASE" ] && printf '%s\n' "$FILES" | grep -Eq '^(edm|training)/drums_human/'; then
     if python3 tools/labels/labelcheck.py --base "$BASE"; then
         ok "human label files"
     else

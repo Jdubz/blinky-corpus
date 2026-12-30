@@ -1,6 +1,6 @@
 # tools/labels
 
-The label checks for `edm/drums_human/`, and the seed sources' precedence. The reviewer that writes these files is the labels service in blinky_time, [`labels-service/`](https://github.com/Jdubz/blinky_time/tree/master/labels-service); its page is https://blinky-time.joshwentworth.com/labels/.
+The label checks for `edm/drums_human/` and `training/drums_human/` (training songs: their audio isn't in the repo, so the checks compare a file's `audio_sha256` with `training/track_manifest.json`), and the seed sources' precedence. The reviewer that writes these files is the labels service in blinky_time, [`labels-service/`](https://github.com/Jdubz/blinky_time/tree/master/labels-service); its page is https://blinky-time.joshwentworth.com/labels/.
 
 ## labelcheck.py: the shape, never the content
 

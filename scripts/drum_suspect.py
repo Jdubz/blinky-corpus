@@ -65,7 +65,7 @@ Bars are ranked by score. `tier` is "high" for the top-scoring bars covering 20%
 "medium" for the next 20%, and "low" for any other bar with a non-zero score. Ranges merge
 consecutive bars of the same tier.
 
-    python scripts/drum_suspect.py --features DIR [--edm edm] [--out edm/drums_suspect]
+    python scripts/drum_suspect.py --features DIR [--edm edm] [--out edm/drums_suspect]   # or --edm training
 
 DIR holds <stem>.npz from scripts/drum_suspect_features.py (run on the Spark as a gpu_task), which
 records the envelopes' hop as `os_hop_s`.
@@ -81,6 +81,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "labels"))
+import labelcheck  # noqa: E402
 # The grid and the bar phase are blinky_scoring's (one copy with adtof_post.py and the training labels).
 from blinky_scoring.adtof_refine import bar_phase, meter  # noqa: E402
 from blinky_scoring.adtof_refine import occupancy as _occupancy  # noqa: E402
@@ -330,7 +332,7 @@ def main() -> int:
     out = a.out or a.edm / "drums_suspect"
     out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((a.edm / "track_manifest.json").read_text())
-    stems = sorted(p.stem for p in a.edm.glob("*.mp3"))
+    stems = sorted(labelcheck.tracks(a.edm))
     for stem in stems:
         mix = load_labels(a.edm / "drums_adtof" / f"{stem}.kick_weighted.json")
         st = load_labels(a.edm / "drums_adtof_stem" / f"{stem}.kick_weighted.json")
@@ -340,7 +342,7 @@ def main() -> int:
         tier_bars(bars, duration)
         doc = {"schema": SCHEMA, "track": stem, "duration": duration,
                "purpose": "review priority only: where mix-level ADTOF labels are most likely wrong. Not ground truth.",
-               "inputs": {"mix": "edm/drums_adtof", "stem": "edm/drums_adtof_stem"},
+               "inputs": {"mix": f"{a.edm.name}/drums_adtof", "stem": f"{a.edm.name}/drums_adtof_stem"},
                "grid": grid, "ranges": ranges_from(bars), "bars": bars}
         (out / f"{stem}.json").write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False) + "\n")
         if grid["attack_threshold"] is None:

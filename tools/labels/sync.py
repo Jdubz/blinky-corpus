@@ -7,14 +7,14 @@ is the corpus's own code on main, with that workflow's GITHUB_TOKEN:
 
 1. Fetch the export. Nothing ready (people are still editing) and no batch open: done.
 2. Treat it as untrusted input. Every entry must be:
-   - a path edm/drums_human/<stem>.drums.json, where <stem> is one of the corpus's edm/ tracks (no
-     separators, no '..', nothing else);
+   - a path <set>/drums_human/<stem>.drums.json, where <set> is edm or training and <stem> is one of
+     its tracks (no separators, no '..', nothing else);
    - within the size caps (per file and per batch);
    - JSON that parses and passes main's label checks (labelcheck.py: the schema; the human review
      itself is trusted).
    A file that fails is left out and reported.
 3. Write ONLY those files into a checkout of main, commit them as one batch, and check the commit
-   against main again (labelcheck --only-labels: the diff touches nothing outside edm/drums_human/).
+   against main again (labelcheck --only-labels: the diff touches no other file).
 4. Push it to the open batch's labels/auto-* branch (rebuilt on today's main), or to a new one.
    Start tests.yml on the branch (its "Scoring tests" job is main's required check), open the PR if
    there isn't one, and turn on auto-merge (squash).
@@ -46,7 +46,7 @@ import labelcheck  # noqa: E402
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_BATCH_BYTES = 20 * 1024 * 1024
 MAX_FILES = 100
-PATH_RE = re.compile(r"^edm/drums_human/([A-Za-z0-9][A-Za-z0-9._-]{0,200})\.drums\.json$")
+PATH_RE = re.compile(r"^(edm|training)/drums_human/([A-Za-z0-9][A-Za-z0-9._-]{0,200})\.drums\.json$")
 BRANCH_PREFIX = "labels/auto-"
 BOT = {"GIT_AUTHOR_NAME": "blinky labels sync", "GIT_AUTHOR_EMAIL": "labels-sync@blinky-time.joshwentworth.com",
        "GIT_COMMITTER_NAME": "blinky labels sync", "GIT_COMMITTER_EMAIL": "labels-sync@blinky-time.joshwentworth.com"}
@@ -83,8 +83,7 @@ def validate(export: Any, repo: Path) -> tuple[bool, dict[str, str], list[str]]:
     if not isinstance(export, dict) or not isinstance(export.get("tracks"), dict):
         return False, {}, ["the export is not {\"ready\", \"tracks\": {...}}"]
     ready = export.get("ready") is True
-    edm = repo / "edm"
-    known = {p.stem for p in edm.glob("*.mp3")}
+    known = {d: labelcheck.tracks(repo / d) for d in labelcheck.SETS}
     good: dict[str, str] = {}
     problems: list[str] = []
     total = 0
@@ -93,8 +92,8 @@ def validate(export: Any, repo: Path) -> tuple[bool, dict[str, str], list[str]]:
         return False, {}, [f"the export lists {len(items)} files (the cap is {MAX_FILES})"]
     for path, text in items:
         m = PATH_RE.match(path) if isinstance(path, str) else None
-        if not m or ".." in path or m.group(1) not in known:
-            problems.append(f"{str(path)[:120]!r}: not edm/drums_human/<one of the corpus's tracks>.drums.json")
+        if not m or ".." in path or m.group(2) not in known[m.group(1)]:
+            problems.append(f"{str(path)[:120]!r}: not <set>/drums_human/<one of the set's tracks>.drums.json")
             continue
         if not isinstance(text, str) or len(text.encode()) > MAX_FILE_BYTES:
             problems.append(f"{path}: not a string, or over {MAX_FILE_BYTES} bytes")
@@ -108,7 +107,7 @@ def validate(export: Any, repo: Path) -> tuple[bool, dict[str, str], list[str]]:
         except ValueError as e:
             problems.append(f"{path}: not JSON: {e}")
             continue
-        p = labelcheck.check_human_doc(edm, m.group(1), doc)
+        p = labelcheck.check_human_doc(repo / m.group(1), m.group(2), doc)
         if p:
             problems += [f"{path}: {x}" for x in p]
             continue
@@ -171,11 +170,11 @@ def publish(repo: Path, files: dict[str, str], gh: Run, git: Run, dry_run: bool 
     git("checkout", "--quiet", "--detach", "origin/main", cwd=repo)
     for path, text in files.items():
         dest = repo / path
-        if dest.parent != repo / "edm" / "drums_human":
+        if dest.parent not in [repo / d / labelcheck.HUMAN_DIR for d in labelcheck.SETS]:
             raise RuntimeError(f"refusing to write {path}")
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(text)
-    git("add", "--", "edm/drums_human", cwd=repo)
+    git("add", "--", *files, cwd=repo)
     changed = git("diff", "--cached", "--name-only", cwd=repo).split()
     if not changed:
         return "nothing differs from main"

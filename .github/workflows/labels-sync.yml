@@ -8,10 +8,10 @@ name: Labels sync
 #   * `schedule` always runs the default branch's copy of this workflow, and the job checks out main
 #     and runs main's tools/labels/sync.py and labelcheck.py. (workflow_dispatch runs the dispatched
 #     ref's copy, but only someone with write access can dispatch.)
-#   * The export is untrusted input: only edm/drums_human/<known track>.drums.json files, within size
+#   * The export is untrusted input: only <edm|training>/drums_human/<known track>.drums.json files, within size
 #     caps, that parse and pass main's label checks, are written, on a labels/auto-* branch made from
-#     main; sync.py then checks the commit with `labelcheck --only-labels` (nothing outside
-#     edm/drums_human/ changed) before pushing.
+#     main; sync.py then checks the commit with `labelcheck --only-labels` (nothing but
+#     label files changed) before pushing.
 #   * A push made with GITHUB_TOKEN starts no workflow, so sync.py starts tests.yml on the branch with
 #     workflow_dispatch: its "Scoring tests" job is main's required check. That run uses the BRANCH'S
 #     copy of tests.yml and the scripts it calls. That's safe only because this job is the only writer
