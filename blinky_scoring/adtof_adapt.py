@@ -6,7 +6,7 @@ literature says adaptation must be (blinky-firmware docs/ADAPTIVE_DETECTION_RESE
 
 1. Candidates: ADTOF's kick, snare and hi-hat peaks at half its thresholds, merged within 30 ms, so
    a snare ADTOF called a hat, or missed narrowly, can come back.
-2. Features, each relative to the segment (a track, or a 30 s training clip): ADTOF's five
+2. Features, each relative to the segment (a whole song): ADTOF's five
    activations and their rank, the drum-stem run's picks, co-fire with ADTOF's stock picks, the kick
    and snare slot shares on the segment's grid (also relative to its strongest slot), attack and
    sound as within-segment z-scores, the hit's spectrum against the segment's kick, snare and hat
@@ -28,7 +28,7 @@ import numpy as np
 
 from . import adtof_refine as R
 
-ADAPT_VERSION = 1  # bump when the features or the decision change
+ADAPT_VERSION = 2  # bump when the features or the decision change
 SR = 22050
 K, S, H = 0, 1, 3  # kick, snare, hihat in R.CLASSES
 CAND_SCALE = 0.5
@@ -286,34 +286,37 @@ def load_model(path: Path = MODEL_PATH) -> dict[str, Any]:
 
 def label(act: np.ndarray, y: np.ndarray, stem_act: np.ndarray | None = None,
           model: dict | None = None) -> dict:
-    """Training labels for one clip: the method that scores highest on the complete reviews cut into
-    30 s clips (scripts/adtof_adapt.py; docs/DRUM_LABEL_FINDINGS.md): kicks and hats as ADTOF picks
-    them; snares by V2 where the clip passes the gate, by the teacher where it has a grid but fails it,
-    and ADTOF's where it has no grid. y: the clip's mono audio at SR. Returns adtof_refine.refine()'s
-    record with the teacher's changes (rule "teacher", with p) and the flags of the final snares."""
+    """Training labels for one whole song: the method that scores highest on the complete reviews
+    (scripts/adtof_adapt.py; docs/DRUM_LABEL_FINDINGS.md, "Whole songs, eighteen reviews"): kicks by the
+    teacher; snares by V2 where the song passes the gate, else by the teacher; hats as ADTOF picks them.
+    A song with no grid keeps ADTOF's labels. y: the song's mono audio at SR. Returns
+    adtof_refine.refine()'s record with the teacher's changes (rule "teacher", with p) and the flags of
+    the final hits."""
     model = model or load_model()
     out = R.refine(act)
     out["adapt_version"] = ADAPT_VERSION
-    out["rule"] = "V2 where gated, the teacher elsewhere"
+    out["rule"] = "kicks by the teacher; snares by V2 where gated, the teacher elsewhere"
     out["method"] = "v2" if out["gated"] else ("stock" if out["grid"] is None else "teacher")
-    if out["method"] == "teacher":
-        stem_picks = None
-        if stem_act is not None:
-            sp = R.stock(stem_act)
-            stem_picks = {"kick": sp[K], "snare": sp[S], "hihat": sp[H]}
-        tr = segment(act, y, stem_picks)
-        st_t, st_p = teacher(tr, model, with_p=True)["snare"]
-        snares0 = np.asarray(out["v0_snare"], float)
-        gone, new = R.pair(snares0, st_t)
-        p_of = dict(zip(np.round(st_t, 4).tolist(), st_p.tolist()))
-        for t in snares0[gone]:
-            out["changes"].append({"time": round(float(t), 4), "type": "snare", "change": "removed", "rule": "teacher"})
-        for t in st_t[new]:
-            out["changes"].append({"time": round(float(t), 4), "type": "snare", "change": "added", "rule": "teacher",
-                                   "p": round(float(p_of[round(float(t), 4)]), 4)})
-        out["changes"].sort(key=lambda c: c["time"])
-        out["labels"]["snare"] = np.sort(st_t)
-        out["changed_share"] = round(R.changed(snares0, st_t), 4)
-        kept = out["labels"]["snare"]
-        out["flags"] = [f for f in out["flags"] if f["type"] != "snare" or R.near_any(kept, f["time"], 0.011)]
+    if out["grid"] is None:
+        return R._stem_flags(out, stem_act)
+    stem_picks = None
+    if stem_act is not None:
+        sp = R.stock(stem_act)
+        stem_picks = {"kick": sp[K], "snare": sp[S], "hihat": sp[H]}
+    decided = teacher(segment(act, y, stem_picks), model, with_p=True)
+    before = {"kick": np.asarray(out["labels"]["kick"], float), "snare": np.asarray(out["v0_snare"], float)}
+    for cls in ("kick", "snare") if out["method"] == "teacher" else ("kick",):
+        hits, p = decided[cls]
+        gone, new = R.pair(before[cls], hits)
+        p_of = dict(zip(np.round(hits, 4).tolist(), p.tolist()))
+        out["changes"] += [{"time": round(float(t), 4), "type": cls, "change": "removed", "rule": "teacher"}
+                           for t in before[cls][gone]]
+        out["changes"] += [{"time": round(float(t), 4), "type": cls, "change": "added", "rule": "teacher",
+                            "p": round(float(p_of[round(float(t), 4)]), 4)} for t in hits[new]]
+        kept = np.sort(hits)
+        out["labels"][cls] = kept
+        out["flags"] = [f for f in out["flags"] if f["type"] != cls or R.near_any(kept, f["time"], 0.011)]
+        if cls == "snare":
+            out["changed_share"] = round(R.changed(before[cls], hits), 4)
+    out["changes"].sort(key=lambda c: c["time"])
     return R._stem_flags(out, stem_act)
