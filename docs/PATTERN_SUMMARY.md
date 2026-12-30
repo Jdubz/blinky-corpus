@@ -9,13 +9,15 @@ Built because a label's random mistakes don't repeat, so the repeated part of a 
 1. **Cycle.** Candidates are the peaks of the same-class hit-to-hit time differences, 0.3 to 10 s. No metre is assumed. Each candidate is refined over long spans, then judged by the length of the shortest description of the hits with it (minimum description length, Rissanen 1978): a longer cycle must save more than its extra positions cost.
 2. **Positions.** The hits folded on the cycle, clustered within 30 ms, each class apart.
 3. **Sections.** The cycles are cut where the set of used positions changes, by the exact minimum of the same description length (Krichevsky-Trofimov code per position and section).
-4. **Roles.** In a section of at least 4 cycles, a position hit in at least 75 % of the cycles is `core`, 25 % or more `sometimes`, and everything else is `extra`.
-5. **Breaks.** A cycle that misses at least half its core, or has at least max(2, half the core) more extras than the section's usual cycle, and any section too short to be a pattern. A break followed by the same core is a return.
-6. **Clear or not.** A track has a clear pattern when its description with the cycle is shorter than without, and the sections with a core cover at least half of the time from the first hit to the last. Otherwise it is reported as unclear and must not be used.
+4. **Rates.** In a section that is a pattern (at least 4 cycles, and its hits are described in fewer bits by their positions than placed freely), each position has a rate: the share of the cycles that hit it. There is no cut between "core" and the rest. (The first version called 75 % or more `core`; see the first result.)
+5. **Breaks.** A cycle that misses at least half of the rate due in it, or has at least max(2, half the rate due) more extras (rate under 0.25) than the section's usual cycle, and any section that is no pattern. A break followed by the same pattern is a return.
+6. **Clear or not.** A track has a clear pattern when its description with the cycle is shorter than without, and its patterns cover at least half of the time from the first hit to the last. Otherwise it is reported as unclear and must not be used.
+
+**Hits from the sound** (`cpp/blinky_scoring/drum_onsets.h`): given a separated drum recording instead of labels, the hits are the rises of its spectrum (SuperFlux, Böck & Widmer 2013) in three ranges, low (30-150 Hz), mid (150-5000 Hz) and high (5-16 kHz), each a class of its own with a strength. No drum is named. The settings are the paper's or round numbers, fixed before any score.
 
 A track whose tempo drifts doesn't fold on one cycle, so it comes out unclear.
 
-## The check on the 18 reviewed tracks (rule set before any result)
+## First check: machine labels, with the 75 % cut (rule set before any result)
 
 `blinky_pattern_summary compare` summarizes each complete review twice: from the human labels and from the machine labels of the separated drums (`edm/drums_adtof_stem`, the unadapted labeller: the adapted one was fitted on 11 of these tracks). It compares the core times each summary expects over the whole track, class-free (a kick and a snare in unison are one hit), one-to-one within 50 ms. Comparing times makes a cycle and its multiples equal.
 
@@ -23,7 +25,7 @@ A track whose tempo drifts doesn't fold on one cycle, so it comes out unclear.
 - A track where only one side finds a pattern scores 0. One where neither does is left out and named.
 - Reported beside it, not deciding: precision and recall (an extra machine core may be a real repeat nobody labelled a drum), the F of the raw labels, and the chance level (the machine's times moved by 20 even steps of a cycle).
 
-## Result, 2026-12-29: FAIL
+## First result, 2026-12-29: FAIL
 
 Median F 0.885 (needs 0.90; raw labels 0.903, chance 0.231), 11 of 18 tracks at 0.80 (needs 15). The rule stands. Machine-label summaries are not yet good enough to train on.
 
@@ -42,3 +44,14 @@ Median F 0.885 (needs 0.90; raw labels 0.903, chance 0.231), 11 of 18 tracks at 
 - `reggaeton-fuego-lento` scores 0 because the machine side covers 42 % of the track, under the 50 % for a clear pattern.
 
 Any change made because of this table has been fitted to these 18 tracks, so passing on them afterwards is weaker evidence than a first pass would have been.
+
+## Second check: no cut, and hits from the sound (rule set before its result)
+
+`blinky_pattern_summary compare edm <drums>` summarizes each review from its human labels and from its separated drums' audio. Both changes were chosen after seeing the first result on these tracks.
+
+- **Found:** of the rate the human pattern expects, the share the audio's low and mid patterns also expect within 50 ms (the smaller of the two rates, one-to-one). The high range is left out: the reviews have no hi-hats.
+- **Chance:** the same with the audio's times moved by 20 even steps of a cycle, averaged. Score = (found - chance) / (1 - chance), so a pattern that expects hits everywhere earns nothing.
+- **Pass:** the same marks as before, median at least 0.90 and at least 15 of 18 at 0.80. An unclear track scores 0.
+- **Reported, not deciding:** `extra`, the share of the audio pattern's rate with no human hit. The reviews label kicks and snares only, so they can't say whether an extra is a real repeat. This check therefore doesn't test for false repeats: that needs listening.
+
+The labels check without the cut (`compare edm`) is run beside it with the F of the rates. Its value was already known to be near 0.886 from the first result's follow-up, so it isn't a fresh test.

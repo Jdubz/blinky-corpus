@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <random>
 
+#include "../blinky_scoring/drum_onsets.h"
 #include "../blinky_scoring/drum_scoring.h"
 #include "../blinky_scoring/labels.h"
 #include "../blinky_scoring/pattern_summary.h"
@@ -27,8 +28,8 @@ void add(Hits& h, const std::vector<Pos>& pat, double cycle, int n, double t0, s
 
 const std::vector<Pos> BREAKBEAT = {{0, 0}, {0.5, 1}, {0.875, 0}, {1.25, 0}, {1.5, 1}};  // 2 s
 
-int count(const bs::PatternSummary& s, bs::Role r) {
-  return static_cast<int>(std::count_if(s.hits.begin(), s.hits.end(), [&](const auto& x) { return x.role == r; }));
+int count(const bs::PatternSummary& s, double from, double to = 1.0) {  // hits with a rate in [from, to]
+  return static_cast<int>(std::count_if(s.hits.begin(), s.hits.end(), [&](const auto& x) { return x.rate >= from && x.rate <= to; }));
 }
 
 void test_known_pattern() {
@@ -39,7 +40,7 @@ void test_known_pattern() {
   CHECK(s.clear);
   CHECK_NEAR(s.cycle, 2.0, 0.001);
   CHECK_EQ(s.positions.size(), 5u);
-  CHECK_EQ(count(s, bs::Role::Core), 150);
+  CHECK_EQ(count(s, 0.75), 150);
   CHECK_EQ(s.sections.size(), 1u);
   CHECK_EQ(s.breaks.size(), 0u);
   CHECK_EQ(s.expected.size(), 150u);
@@ -75,10 +76,10 @@ void test_mislabels_drop_out() {
   const auto s = bs::summarize_pattern(h);
   CHECK(s.clear);
   CHECK_NEAR(s.cycle, 2.0, 0.001);
-  CHECK(count(s, bs::Role::Core) >= static_cast<int>(kept));
-  CHECK(count(s, bs::Role::Core) <= static_cast<int>(kept) + 12);  // a stray on a missed position
-  CHECK(s.expected.size() >= 298 && s.expected.size() <= 300);  // the missed hits are still expected
-                                                               // (one before the first hit isn't)
+  CHECK(count(s, 0.75) >= static_cast<int>(kept));
+  CHECK(count(s, 0.75) <= static_cast<int>(kept) + 12);  // a stray on a missed position
+  const auto likely = std::count_if(s.expected.begin(), s.expected.end(), [](const auto& e) { return e.rate > 0.5; });
+  CHECK(likely >= 298 && likely <= 300);  // missed hits are still expected (one before the first hit isn't)
 }
 
 void test_sometimes() {
@@ -93,9 +94,11 @@ void test_sometimes() {
     }
   const auto s = bs::summarize_pattern(h);
   CHECK_NEAR(s.cycle, 2.0, 0.001);
-  CHECK_EQ(count(s, bs::Role::Core), 80);
-  CHECK_EQ(count(s, bs::Role::Sometimes), n);
-  CHECK_EQ(s.expected.size(), 80u);  // only the core is expected
+  CHECK_EQ(count(s, 0.75), 80);
+  CHECK_EQ(count(s, 0.25, 0.74), n);
+  double due = 0;  // each expected hit carries its rate: the sum is the hits themselves
+  for (const auto& e : s.expected) due += e.rate;
+  CHECK_NEAR(due, 80 + n, 0.6);
 }
 
 void test_fill_and_return() {
@@ -153,10 +156,85 @@ void test_long_track_and_order() {
   add(h, BREAKBEAT, P, 300, 0.3, g, 0.008);
   auto s = bs::summarize_pattern(h);
   CHECK_NEAR(s.cycle, P, 0.0002);
-  CHECK_EQ(count(s, bs::Role::Core), 1500);
+  CHECK_EQ(count(s, 0.75), 1500);
   std::shuffle(h.begin(), h.end(), g);
   const auto r = bs::summarize_pattern(h);
   CHECK(bs::json::dump(bs::summary_json(r)) == bs::json::dump(bs::summary_json(s)));
+}
+
+// Low thumps and high noise bursts at known times, over faint noise.
+void test_drum_onsets() {
+  std::mt19937 g(9);
+  std::normal_distribution<float> noise(0, 1);
+  bs::Wav w;
+  w.rate = 44100;
+  w.mono.resize(44100 * 20);
+  for (float& x : w.mono) x = 1e-4f * noise(g);
+  std::vector<double> low, high;
+  for (int i = 0; i < 36; ++i) low.push_back(0.5 + i * 0.5);
+  for (int i = 0; i < 36; ++i) high.push_back(0.75 + i * 0.5);
+  for (double t : low)
+    for (int i = 0; i < 8000; ++i)
+      w.mono[static_cast<std::size_t>(t * 44100) + static_cast<std::size_t>(i)] +=
+          0.6f * static_cast<float>(std::exp(-i / 2500.0) * std::sin(2 * 3.14159265 * 60 * i / 44100.0));
+  auto of = [](const std::vector<bs::SumHit>& h, int cls) {
+    std::vector<double> t;
+    for (const auto& x : h)
+      if (x.cls == cls) t.push_back(x.t);
+    return t;
+  };
+  const auto thumps = bs::drum_onsets(w);
+  CHECK_EQ(of(thumps, 0).size(), low.size());
+  CHECK_EQ(bs::match_count(of(thumps, 0), low, 0.020), 36);
+  float before = 0;
+  for (double t : high)
+    for (int i = 0; i < 2000; ++i) {  // noise, high-passed twice by its own difference
+      const float n = noise(g), d = n - before;
+      before = n;
+      w.mono[static_cast<std::size_t>(t * 44100) + static_cast<std::size_t>(i)] += 0.1f * static_cast<float>(std::exp(-i / 500.0)) * d;
+    }
+  const auto h = bs::drum_onsets(w);
+  CHECK_EQ(of(h, 0).size(), low.size());
+  CHECK_EQ(bs::match_count(of(h, 0), low, 0.020), 36);
+  CHECK_EQ(bs::match_count(of(h, 2), high, 0.020), 36);
+  CHECK(of(h, 2).size() <= 38);
+  for (const auto& x : h)
+    if (x.cls == 0) CHECK(x.strength > 0.5 && x.strength < 1.5);
+  const auto s = bs::summarize_pattern(h);
+  CHECK(s.clear);
+  CHECK_NEAR(s.cycle, 0.5, 0.001);
+  w.rate = 48000;
+  CHECK_THROWS(bs::drum_onsets(w), "44100");
+  // A range with nothing in it has no hits, however its noise is shaped.
+  bs::Wav thump;
+  thump.rate = 44100;
+  thump.mono.assign(44100 * 10, 0.0f);
+  for (int k = 0; k < 18; ++k)
+    for (int i = 0; i < 20000; ++i)
+      thump.mono[static_cast<std::size_t>(22050 * k + 4000 + i)] +=
+          0.6f * static_cast<float>(std::min(1.0, i / 400.0) * std::exp(-i / 2500.0) * std::sin(2 * 3.14159265 * 60 * i / 44100.0));
+  for (float& x : thump.mono) x += 1e-5f * noise(g);
+  CHECK_EQ(of(bs::drum_onsets(thump), 2).size(), 0u);
+}
+
+void test_wav() {
+  const fs::path p = fs::temp_directory_path() / "blinky_pattern_summary_test.wav";
+  auto u32 = [](std::uint32_t v) { return std::string(reinterpret_cast<const char*>(&v), 4); };
+  auto u16 = [](std::uint16_t v) { return std::string(reinterpret_cast<const char*>(&v), 2); };
+  auto put = [&](std::uint16_t bits) {
+    const std::string fmt = "fmt " + u32(16) + u16(1) + u16(2) + u32(44100) + u32(176400) + u16(4) + u16(bits);
+    const std::string data = "LIST" + u32(3) + "abc" + std::string(1, 0) + "data" + u32(8) + u16(16384) + u16(0) + u16(0x8000) + u16(0x8000);
+    std::ofstream(p, std::ios::binary) << "RIFF" + u32(static_cast<std::uint32_t>(4 + fmt.size() + data.size())) + "WAVE" + fmt + data;
+  };
+  put(16);
+  const auto w = bs::read_wav(p);
+  CHECK_EQ(w.rate, 44100);
+  CHECK_EQ(w.mono.size(), 2u);
+  CHECK_NEAR(w.mono[0], 0.25, 1e-6);
+  CHECK_NEAR(w.mono[1], -1.0, 1e-6);
+  put(24);
+  CHECK_THROWS(bs::read_wav(p), "16-bit");
+  fs::remove(p);
 }
 
 void test_corpus(const fs::path& edm) {
@@ -185,6 +263,8 @@ int main(int argc, char** argv) {
   test_new_pattern_is_not_a_fill();
   test_random_is_unclear();
   test_long_track_and_order();
+  test_drum_onsets();
+  test_wav();
   if (argc > 1) test_corpus(argv[1]);
   std::printf("%d checks, %d failed\n", g_checks, g_failures);
   return g_failures ? 1 : 0;

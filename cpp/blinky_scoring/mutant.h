@@ -71,12 +71,14 @@
 //  53  match_sorted: matched_ests names the detection after the matched one
 // The pattern summary (pattern_summary.h, against tests/test_pattern_summary.cpp):
 //  54  KtTable: no parameter cost, so longer cycles are free
-//  55  summarize_pattern: a position hit now and then counts as core
+//  55  summarize_pattern: every expected hit is certain (its rate dropped)
 //  56  summarize_pattern: breaks aren't reported
 //  57  summarize_pattern: a track that saves nothing still counts as clear
 //  58  refine_cycle: the cycle isn't refined over long spans
+//  59  drum_onsets: a silent range's noise counts as hits
+//  60  drum_onsets: any local peak is a hit
 #define BS_PL_MUTANT_FIRST 17
 #define BS_PL_MUTANT_LAST 37
 #define BS_SUM_MUTANT_FIRST 54
-#define BS_SUM_MUTANT_LAST 58
-#define BS_MUTANT_COUNT 58
+#define BS_SUM_MUTANT_LAST 60
+#define BS_MUTANT_COUNT 60

@@ -23,40 +23,44 @@ inline constexpr double SUM_MIN_CYCLE = 0.3;
 inline constexpr double SUM_MAX_CYCLE = 10.0;
 inline constexpr std::size_t SUM_CANDIDATES = 60;
 inline constexpr int SUM_MIN_CYCLES = 4;     // a shorter section is no pattern
-inline constexpr double SUM_CORE = 0.75;
-inline constexpr double SUM_SOMETIMES = 0.25;
-inline constexpr double SUM_SAME_CORE = 0.8;  // two sections' cores are one pattern (Jaccard)
+inline constexpr double SUM_RARE = 0.25;     // a hit at a rate below this is an extra, for the breaks
+inline constexpr double SUM_SAME = 0.7;      // two sections are one pattern: shared rate / all rate
 inline constexpr double SUM_CLEAR_SHARE = 0.5;
 
 struct SumHit {
   double t;
-  int cls;  // 0 kick, 1 snare
+  int cls;  // labels: 0 kick, 1 snare; drum_onsets.h: the pitch range
+  double strength = 1.0;
 };
-
-enum class Role { Extra, Sometimes, Core };
 
 struct SumPosition {
   double phase;  // s after the cycle's start
   int cls;
+  double strength = 0;  // its hits' median
 };
 
 struct SumSection {
   int first, last;            // cycles, inclusive
   double start, end;          // s
-  int pattern = -1;           // sections with the same core share it; -1: too short, or no core
+  int pattern = -1;           // sections alike share it; -1: too short, or its hits don't repeat
   std::vector<double> rate;   // per position: share of the section's cycles that hit it
 };
 
 struct SumBreak {
   double start, end;
-  bool returned;  // the same core follows
+  bool returned;  // the same pattern follows
 };
 
 struct SummaryHit {
   double t;
   int cls;
-  Role role;
-  double rate;  // its position's rate in its section; 0 off every position
+  double rate;  // how often its section's cycles have it; 0 for a hit on no position or in no pattern
+};
+
+struct ExpectedHit {
+  double t;
+  int cls;
+  double rate;
 };
 
 struct PatternSummary {
@@ -64,12 +68,12 @@ struct PatternSummary {
   double cycle = 0;
   double origin = 0;          // a cycle starts at origin + k * cycle
   double bits_per_hit = 0;    // saved against coding every hit on its own
-  double covered = 0;         // share of the hits' span in sections with a core
+  double covered = 0;         // share of the hits' span in sections with a pattern
   std::vector<SumPosition> positions;
   std::vector<SumSection> sections;
   std::vector<SumBreak> breaks;
   std::vector<SummaryHit> hits;
-  std::vector<SumHit> expected;  // every core position's time in its sections, hit or not
+  std::vector<ExpectedHit> expected;  // every position's time in every cycle of its pattern, hit or not
 };
 
 namespace detail {
@@ -284,7 +288,7 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
     return a.t != b.t ? a.t < b.t : a.cls < b.cls;
   });
   PatternSummary out;
-  for (const auto& x : hits) out.hits.push_back({x.t, x.cls, Role::Extra, 0.0});
+  for (const auto& x : hits) out.hits.push_back({x.t, x.cls, 0.0});
   if (hits.size() < 8) return out;
   const double t0 = hits.front().t, span = hits.back().t - t0;
   if (span < SUM_MIN_CYCLES * SUM_MIN_CYCLE) return out;
@@ -301,68 +305,78 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
   out.bits_per_hit = (detail::free_bits(n, span) - f.bits) / n;
 
   const std::size_t np = f.pos.size();
-  std::vector<std::vector<char>> cores;  // per pattern
+  for (std::size_t p = 0; p < np; ++p) {
+    std::vector<double> v;
+    for (std::size_t i = 0; i < hits.size(); ++i)
+      if (f.hit_pos[i] == static_cast<int>(p)) v.push_back(hits[i].strength);
+    if (v.empty()) continue;
+    auto mid = v.begin() + static_cast<std::ptrdiff_t>(v.size() / 2);
+    std::nth_element(v.begin(), mid, v.end());
+    out.positions[p].strength = *mid;
+  }
+  const detail::KtTable kt(static_cast<std::size_t>(f.n_cycles) + 1);
+  std::vector<std::vector<double>> patterns;  // each one's first section's rates
   auto cycle_time = [&](int k) { return out.origin + k * f.cycle; };
-  std::vector<SumBreak> breaks;
+  std::vector<int> cycle_of;  // per hit
+  for (std::size_t i = 0; i < hits.size(); ++i)
+    cycle_of.push_back(f.hit_cycle[i] >= 0
+                           ? f.hit_cycle[i]
+                           : std::clamp(static_cast<int>(std::floor((hits[i].t - out.origin) / f.cycle)), 0,
+                                        f.n_cycles - 1));
   for (std::size_t s = 0; s < f.cuts.size(); ++s) {
     SumSection sec;
     sec.first = f.cuts[s];
     sec.last = (s + 1 < f.cuts.size() ? f.cuts[s + 1] : f.n_cycles) - 1;
     sec.start = std::max(t0, cycle_time(sec.first));
     sec.end = std::min(hits.back().t, cycle_time(sec.last + 1));
-    int full = 0;
-    std::vector<char> core(np, 0);
-    int n_core = 0;
+    int full = 0, on = 0;
+    double bits = 0;
     for (std::size_t p = 0; p < np; ++p) {
       const auto a = static_cast<std::size_t>(sec.first), b = static_cast<std::size_t>(sec.last) + 1;
       const int c = f.cells[p][b] - f.cells[p][a], k = f.ones[p][b] - f.ones[p][a];
       full = std::max(full, c);
+      on += k;
+      bits += kt.bits(k, c);
       sec.rate.push_back(c ? static_cast<double>(k) / c : 0.0);
-      core[p] = sec.rate[p] >= (BS_MUTANT(55) ? SUM_SOMETIMES : SUM_CORE);
-      n_core += core[p];
     }
-    if (full >= SUM_MIN_CYCLES && n_core > 0) {
-      for (std::size_t q = 0; q < cores.size() && sec.pattern < 0; ++q) {
-        int both = 0, any = 0;
+    // A pattern if its cells cost less than its hits placed freely (where in the tolerance aside).
+    const double free = detail::free_bits(on, std::max(SUM_DT, sec.end - sec.start)) - on * std::log2(2 * SUM_TOL / SUM_DT);
+    if (full >= SUM_MIN_CYCLES && on > 0 && bits < free) {
+      for (std::size_t q = 0; q < patterns.size() && sec.pattern < 0; ++q) {
+        double both = 0, any = 0;
         for (std::size_t p = 0; p < np; ++p) {
-          both += core[p] && cores[q][p];
-          any += core[p] || cores[q][p];
+          both += std::min(sec.rate[p], patterns[q][p]);
+          any += std::max(sec.rate[p], patterns[q][p]);
         }
-        if (both >= SUM_SAME_CORE * any) sec.pattern = static_cast<int>(q);
+        if (both >= SUM_SAME * any) sec.pattern = static_cast<int>(q);
       }
       if (sec.pattern < 0) {
-        sec.pattern = static_cast<int>(cores.size());
-        cores.push_back(core);
+        sec.pattern = static_cast<int>(patterns.size());
+        patterns.push_back(sec.rate);
       }
       out.covered += (sec.end - sec.start) / span;
       for (int k = sec.first; k <= sec.last; ++k)
         for (std::size_t p = 0; p < np; ++p) {
           const auto uk = static_cast<std::size_t>(k);
-          if (core[p] && f.cells[p][uk + 1] > f.cells[p][uk])
-            out.expected.push_back({cycle_time(k) + f.pos[p].phase, f.pos[p].cls});
+          if (sec.rate[p] > 0 && f.cells[p][uk + 1] > f.cells[p][uk])
+            out.expected.push_back({cycle_time(k) + f.pos[p].phase, f.pos[p].cls, BS_MUTANT(55) ? 1.0 : sec.rate[p]});
         }
     }
     out.sections.push_back(std::move(sec));
   }
   std::stable_sort(out.expected.begin(), out.expected.end(),
-                   [](const SumHit& a, const SumHit& b) { return a.t < b.t; });
+                   [](const ExpectedHit& a, const ExpectedHit& b) { return a.t < b.t; });
 
-  // Roles, and each cycle's misses and extras.
-  std::vector<int> section_of(static_cast<std::size_t>(f.n_cycles), 0), extras(section_of), missed(section_of);
+  // Each hit's rate, and each cycle's extras.
+  std::vector<int> section_of(static_cast<std::size_t>(f.n_cycles), 0), extras(section_of);
   for (std::size_t s = 0; s < out.sections.size(); ++s)
     for (int k = out.sections[s].first; k <= out.sections[s].last; ++k)
       section_of[static_cast<std::size_t>(k)] = static_cast<int>(s);
-  std::vector<int> hit_cycle;
   for (std::size_t i = 0; i < hits.size(); ++i) {
-    int k = f.hit_cycle[i];
-    if (k < 0)
-      k = std::clamp(static_cast<int>(std::floor((hits[i].t - out.origin) / f.cycle)), 0, f.n_cycles - 1);
-    hit_cycle.push_back(k);
-    const SumSection& sec = out.sections[static_cast<std::size_t>(section_of[static_cast<std::size_t>(k)])];
-    auto& h = out.hits[i];
-    if (f.hit_pos[i] >= 0) h.rate = sec.rate[static_cast<std::size_t>(f.hit_pos[i])];
-    if (sec.pattern >= 0) h.role = h.rate >= SUM_CORE ? Role::Core : h.rate >= SUM_SOMETIMES ? Role::Sometimes : Role::Extra;
-    if (h.role != Role::Core) ++extras[static_cast<std::size_t>(k)];
+    const auto k = static_cast<std::size_t>(cycle_of[i]);
+    const SumSection& sec = out.sections[static_cast<std::size_t>(section_of[k])];
+    if (f.hit_pos[i] >= 0 && sec.pattern >= 0) out.hits[i].rate = sec.rate[static_cast<std::size_t>(f.hit_pos[i])];
+    if (out.hits[i].rate < SUM_RARE) ++extras[k];
   }
   std::vector<char> broken(static_cast<std::size_t>(f.n_cycles), 0);
   for (const auto& sec : out.sections) {
@@ -372,17 +386,18 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
     const int usual = *mid;
     for (int k = sec.first; k <= sec.last; ++k) {
       const auto uk = static_cast<std::size_t>(k);
-      int core = 0, cells = 0;
+      double due = 0, missed = 0;
+      int cells = 0;
       for (std::size_t p = 0; p < np; ++p) {
         const bool cell = f.cells[p][uk + 1] > f.cells[p][uk];
         cells += cell;
-        if (sec.pattern < 0 || sec.rate[p] < SUM_CORE || !cell) continue;
-        ++core;
-        missed[uk] += f.ones[p][uk + 1] == f.ones[p][uk];
+        if (sec.pattern < 0 || !cell) continue;
+        due += sec.rate[p];
+        if (f.ones[p][uk + 1] == f.ones[p][uk]) missed += sec.rate[p];
       }
       if (cells == 0) continue;  // before the first hit or after the last
-      broken[uk] = sec.pattern < 0 || (core > 0 && 2 * missed[uk] >= core) ||
-                   extras[uk] - usual >= std::max(2.0, core / 2.0);
+      broken[uk] = sec.pattern < 0 || (due > 0 && 2 * missed >= due) ||
+                   extras[uk] - usual >= std::max(2.0, due / 2.0);
     }
   }
   int before = -1;  // the pattern before the break
@@ -398,7 +413,7 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
                           ? out.sections[static_cast<std::size_t>(section_of[static_cast<std::size_t>(e) + 1])].pattern
                           : -1;
     if (before >= 0 && !BS_MUTANT(56)) {
-      // From the first hit out of place (or core hit missed) to the first core hit after the last one;
+      // From the first hit out of place (or likely hit missed) to the first likely hit after the last one;
       // a silent break has neither inside it, so it spans its cycles.
       double from = std::numeric_limits<double>::infinity(), to = -from;
       auto odd = [&](double t) {
@@ -409,19 +424,19 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
         const auto uc = static_cast<std::size_t>(c);
         const SumSection& sec = out.sections[static_cast<std::size_t>(section_of[uc])];
         for (std::size_t p = 0; p < np; ++p)
-          if (sec.pattern >= 0 && sec.rate[p] >= SUM_CORE && f.cells[p][uc + 1] > f.cells[p][uc] &&
+          if (sec.pattern >= 0 && sec.rate[p] >= 1 - SUM_RARE && f.cells[p][uc + 1] > f.cells[p][uc] &&
               f.ones[p][uc + 1] == f.ones[p][uc])
             odd(cycle_time(c) + f.pos[p].phase);
       }
       for (std::size_t i = 0; i < hits.size(); ++i)
-        if (hit_cycle[i] >= k && hit_cycle[i] <= e && out.hits[i].role == Role::Extra) odd(hits[i].t);
+        if (cycle_of[i] >= k && cycle_of[i] <= e && out.hits[i].rate < SUM_RARE) odd(hits[i].t);
       if (from > to) {
         from = std::max(t0, cycle_time(k));
         to = std::min(hits.back().t, cycle_time(e + 1));
       }
       double back = to;
       for (const auto& h : out.hits)
-        if (h.role == Role::Core && h.t > to) {
+        if (h.rate >= 1 - SUM_RARE && h.t > to) {
           back = h.t;
           break;
         }
@@ -435,7 +450,6 @@ inline PatternSummary summarize_pattern(std::vector<SumHit> hits) {
 
 inline json::Value summary_json(const PatternSummary& s) {
   using json::Value;
-  static const char* roles[] = {"extra", "sometimes", "core"};
   auto num = [](double x) { return Value::number(json::py_round(x, 4)); };
   Value out = Value::object();
   out.set("clear", Value(s.clear));
@@ -444,7 +458,7 @@ inline json::Value summary_json(const PatternSummary& s) {
   out.set("bits_per_hit", num(s.bits_per_hit));
   out.set("covered", num(s.covered));
   std::vector<Value> pos, sec, brk, hit;
-  for (const auto& p : s.positions) pos.push_back(Value::array({num(p.phase), Value::integer(p.cls)}));
+  for (const auto& p : s.positions) pos.push_back(Value::array({num(p.phase), Value::integer(p.cls), num(p.strength)}));
   for (const auto& x : s.sections) {
     Value v = Value::object();
     v.set("start", num(x.start));
@@ -457,7 +471,7 @@ inline json::Value summary_json(const PatternSummary& s) {
   }
   for (const auto& b : s.breaks) brk.push_back(Value::array({num(b.start), num(b.end), Value(b.returned)}));
   for (const auto& h : s.hits)
-    hit.push_back(Value::array({num(h.t), Value::integer(h.cls), Value(roles[static_cast<int>(h.role)]), num(h.rate)}));
+    hit.push_back(Value::array({num(h.t), Value::integer(h.cls), num(h.rate)}));
   out.set("positions", Value::array(pos));
   out.set("sections", Value::array(sec));
   out.set("breaks", Value::array(brk));
